@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}403 · {{ SITE.name }}{% endblock %}
+{% block main %}
+<div class="empty empty--lg panel not-found">
+  <span class="empty__icon">◇</span>
+  <p class="eyebrow">403 · ACCESS RESTRICTED</p>
+  <h1>当前角色无权访问</h1>
+  <p>{{ message or '当前角色没有访问该功能的权限。' }}如需访问，请联系超级管理员在「用户与权限」中调整你的角色权限矩阵。</p>
+  <form method="post" action="/logout">
+    <button type="submit" class="btn btn--primary">退出并切换账号</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ns1: <https://phantom.example/ontology/service#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://phantom.example/data/followup/API-S-001> a ns1:ServiceFollowUp ;
+    rdfs:label "API-S-001" ;
+    dcterms:identifier "API-S-001"^^xsd:string ;
+    dcterms:source "sqlite:customer-satisfaction-api" ;
+    ns1:followUpChannel "hotline"^^xsd:string ;
+    ns1:followUpFeedback "复电速度可以，告知不足"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260001> ;
+    ns1:followUpMinutes 30 ;
+    ns1:followUpNo "T20260001"^^xsd:string ;
+    ns1:followUpScore 3.5 .
+
+<https://phantom.example/data/followup/API-S-002> a ns1:ServiceFollowUp ;
+    rdfs:label "API-S-002" ;
+    dcterms:identifier "API-S-002"^^xsd:string ;
+    dcterms:source "sqlite:customer-satisfaction-api" ;
+    ns1:followUpChannel "wechat"^^xsd:string ;
+    ns1:followUpFeedback "报装进度查询不便"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260003> ;
+    ns1:followUpMinutes 118 ;
+    ns1:followUpNo "T20260003"^^xsd:string ;
+    ns1:followUpScore 3.0 .
+
+<https://phantom.example/data/followup/API-S-003> a ns1:ServiceFollowUp ;
+    rdfs:label "API-S-003" ;
+    dcterms:identifier "API-S-003"^^xsd:string ;
+    dcterms:source "sqlite:customer-satisfaction-api" ;
+    ns1:followUpChannel "hotline"^^xsd:string ;
+    ns1:followUpFeedback "停电损失沟通不充分"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260005> ;
+    ns1:followUpMinutes 48 ;
+    ns1:followUpNo "T20260005"^^xsd:string ;
+    ns1:followUpScore 2.7 .
+
+<https://phantom.example/data/followup/API-S-004> a ns1:ServiceFollowUp ;
+    rdfs:label "API-S-004" ;
+    dcterms:identifier "API-S-004"^^xsd:string ;
+    dcterms:source "sqlite:customer-satisfaction-api" ;
+    ns1:followUpChannel "app"^^xsd:string ;
+    ns1:followUpFeedback "现场恢复迅速"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260008> ;
+    ns1:followUpMinutes 26 ;
+    ns1:followUpNo "T20260008"^^xsd:string ;
+    ns1:followUpScore 4.4 .
+
+<https://phantom.example/data/followup/API-S-005> a ns1:ServiceFollowUp ;
+    rdfs:label "API-S-005" ;
+    dcterms:identifier "API-S-005"^^xsd:string ;
+    dcterms:source "sqlite:customer-satisfaction-api" ;
+    ns1:followUpChannel "wechat"^^xsd:string ;
+    ns1:followUpFeedback "计划停电通知不及时"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260012> ;
+    ns1:followUpMinutes 39 ;
+    ns1:followUpNo "T20260012"^^xsd:string ;
+    ns1:followUpScore 2.4 .
+
+<https://phantom.example/data/followup/API-S-006> a ns1:ServiceFollowUp ;
+    rdfs:label "API-S-006" ;
+    dcterms:identifier "API-S-006"^^xsd:string ;
+    dcterms:source "sqlite:customer-satisfaction-api" ;
+    ns1:followUpChannel "app"^^xsd:string ;
+    ns1:followUpFeedback "服务态度需改进"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260006> ;
+    ns1:followUpMinutes 142 ;
+    ns1:followUpNo "T20260006"^^xsd:string ;
+    ns1:followUpScore 3.1 .
+

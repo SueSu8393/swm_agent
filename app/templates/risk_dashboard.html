@@ -1,0 +1,217 @@
+{% from "risk/_macros.html" import prediction_card, alert_card, w01_card, w02_card, assessment_card, judgment_card, facts_grid, cred_badge %}
+{% if risk_dashboard %}
+{% set d = risk_dashboard %}{% set role = d.persona %}{% set meta = d.meta %}
+{% set s_discover = d.stages[0] %}{% set s_predict = d.stages[1] %}{% set s_warn = d.stages[2] %}{% set s_alert = d.stages[3] %}{% set s_assess = d.stages[4] %}{% set s_judge = d.stages[5] %}
+<div class="rk-app rk-role--{{ d.role_class }}" data-risk-app data-role="{{ d.role }}" data-refresh-seconds="{{ meta.refresh_interval_seconds }}" data-last-refresh="{{ meta.last_refresh_at }}" data-next-refresh="{{ meta.next_refresh_at }}">
+
+<header class="rk-hero">
+  <div class="rk-hero__mesh" aria-hidden="true"></div>
+  <div class="rk-hero__main">
+    <div class="rk-hero__topline">
+      <span class="rk-kicker"><i></i>KEY TALENT MOBILITY · RISK MATURITY INTELLIGENCE</span>
+      <span class="rk-sim-pill">原型模拟数据 · 情报辅助研判，不替代人工风控审批</span>
+    </div>
+    <div class="rk-hero__identity">
+      <span class="rk-role-orb" aria-hidden="true"><b>{{ role.mark }}</b><i></i></span>
+      <div>
+        <p class="rk-hero__eyebrow">{{ role.en }} <span>·</span> {{ role.view }}</p>
+        <h1>{{ role.headline }}</h1>
+      </div>
+    </div>
+    <p class="rk-hero__lead">{{ role.summary }}</p>
+    <div class="rk-hero__tags">
+      <span class="rk-role-tag"><i></i>{{ role.label }}视角</span>
+      {% for point in role.focus_points %}<span class="rk-focus-tag">{{ point }}</span>{% endfor %}
+    </div>
+    <p class="rk-hero__scope"><span>当前数据范围</span>{{ role.scope_note }} <b>· {{ role.scope_total }} 家</b></p>
+  </div>
+  <aside class="rk-hero__console" aria-label="监测刷新">
+    <div class="rk-console__head"><span class="rk-live-dot"></span><div><strong>监测刷新台</strong><small>REFRESH CONSOLE</small></div><span class="rk-console__auto">AUTO {{ (meta.refresh_interval_seconds // 60) }} MIN</span></div>
+    <dl class="rk-console__times">
+      <div><dt>上次刷新</dt><dd data-rk-last>{{ meta.last_refresh_at[:16].replace('T', ' ') if meta.last_refresh_at else '尚未刷新' }}</dd></div>
+      <div><dt>下次自动刷新</dt><dd data-rk-next>{{ meta.next_refresh_at[:16].replace('T', ' ') if meta.next_refresh_at else '后台任务待启动' }}</dd></div>
+    </dl>
+    <div class="rk-console__rules">
+      <span>预测 / 预警</span><b>每次刷新可更新</b>
+      <span>告警 / 评估 / 判定</span><b>仅 version 变化时更新</b>
+    </div>
+    <div class="rk-console__actions">
+      <button type="button" class="rk-btn rk-btn--refresh" data-rk-refresh><span class="rk-btn__spin">↻</span>立即刷新数据</button>
+      <a class="rk-btn rk-btn--quiet" href="/risk/enterprises">全部企业 <span>→</span></a>
+    </div>
+    <p class="rk-console__msg" data-rk-refresh-msg role="status" aria-live="polite">{{ meta.last_message or '系统将定时重算预测与预警；告警仅在结论变化时生成新版本。' }}</p>
+  </aside>
+</header>
+
+{% if d.counts.needs_review > 0 %}
+<section class="rk-review-strip" aria-label="待复核提醒">
+  <div class="rk-review-strip__lead"><span class="rk-review-strip__icon">!</span><div><strong>{{ d.counts.needs_review }} 项结论变化待复核</strong><small>告警版本已变化或前置假设失效，请复核后再使用</small></div></div>
+  <div class="rk-review-strip__items">
+    {% for wf in d.judgments if wf.needs_review %}
+    <a href="/risk/enterprises/{{ wf.enterprise_id }}#judgment" class="rk-review-chip{% if wf.alert_status == 'invalid' %} is-invalid{% endif %}"><b>{{ wf.enterprise_name }}</b><span>{% if wf.alert_status == 'invalid' %}告警失效 · 评估与报告同步失效{% else %}v{{ wf.alert_version }} · 结论已更新，请复核{% endif %}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="rk-kpis" aria-label="{{ role.label }}关键指标">
+  {% for kpi in d.kpis %}
+  <article class="rk-kpi rk-kpi--{{ kpi.tone }}">
+    <div class="rk-kpi__top"><span class="rk-kpi__label">{{ kpi.label }}</span><span class="rk-kpi__en">{{ kpi.en }}</span></div>
+    <div class="rk-kpi__value"><strong>{{ kpi.value }}</strong><span>{{ kpi.unit }}</span></div>
+    <p class="rk-kpi__note">{{ kpi.note }}</p>
+    <i class="rk-kpi__spark" aria-hidden="true"></i>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="rk-ladder" aria-labelledby="rk-ladder-title">
+  <header class="rk-ladder__head">
+    <div><p class="rk-eyebrow">MATURITY LADDER · 六阶风险成熟度</p><h2 id="rk-ladder-title">发现 <i>→</i> 预测 <i>→</i> 预警 <i>→</i> 告警 <i>→</i> 评估 <i>→</i> 判定</h2></div>
+    <p class="rk-ladder__hint">六阶各司其职：<b>预测不是风险等级</b>，<b>预警不是告警</b>，只有 A01 判定为高 / 中风险才生成告警卡片。</p>
+  </header>
+  <ol class="rk-ladder__track">
+    {% for stage in d.ladder %}
+    <li class="rk-ladder__node rk-ladder__node--{{ stage.key }}">
+      <a href="#stage-{{ stage.key }}">
+        <span class="rk-ladder__step">{{ '%02d'|format(stage.index) }}</span>
+        <span class="rk-ladder__body">
+          <span class="rk-ladder__code">{{ stage.code }} <em>{{ stage.en }}</em></span>
+          <strong>{{ stage.value }}</strong>
+          <small>{{ stage.range }} · {{ stage.detail }}</small>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{# ------------------------------------------------------------------ 发现 #}
+<section class="rk-stage rk-stage--discover" id="stage-discover" data-rk-stage="discover">
+  <header class="rk-stage__head">
+    <div class="rk-stage__badge"><span>01</span><strong>{{ s_discover.code }}</strong><em>{{ s_discover.en }}</em></div>
+    <div class="rk-stage__title"><div class="rk-stage__titleline"><h2>事实底稿 <small>{{ s_discover.range }}</small></h2><span class="rk-stage__rule">只列事实 · 不下结论</span></div><p>{{ s_discover.desc }}</p></div>
+    {% if d.discovery.focus %}
+    <div class="rk-stage__focus"><span>当前底稿样例</span><b>{{ d.discovery.focus.enterprise_name }}</b><a href="/risk/enterprises/{{ d.discovery.focus.enterprise_id }}#discover">查看全部 {{ d.discovery.focus.facts.total }} 条事实 →</a></div>
+    {% endif %}
+  </header>
+  {% if d.discovery.focus %}
+  {{ facts_grid(d.discovery.focus.facts, 2) }}
+  <div class="rk-facts-foot"><span><i></i>{{ d.discovery.focus.facts.disclaimer }}</span><span>{{ role.label }}可见范围内共 {{ d.discovery.total_visible }} 家企业、{{ d.ladder[0].detail }}；当前样例展示前 {{ d.discovery.focus.facts.total }} 条中的代表性条目。</span></div>
+  {% else %}
+  <div class="rk-empty">当前视角暂无可展示的企业。</div>
+  {% endif %}
+</section>
+
+{# ------------------------------------------------------------------ 预测 #}
+<section class="rk-stage rk-stage--predict" id="stage-predict" data-rk-stage="predict">
+  <header class="rk-stage__head">
+    <div class="rk-stage__badge"><span>02</span><strong>{{ s_predict.code }}</strong><em>{{ s_predict.en }}</em></div>
+    <div class="rk-stage__title"><div class="rk-stage__titleline"><h2>预测结论 <small>{{ s_predict.range }}</small></h2><span class="rk-stage__rule rk-stage__rule--predict">预测结论 ≠ 风险等级</span></div><p>{{ s_predict.desc }}</p></div>
+    <div class="rk-stage__count"><strong>{{ d.counts.predictions }}</strong><span>份预测结论已形成</span><a href="/risk/enterprises?stage=predict">查看全部 →</a></div>
+  </header>
+  <div class="rk-stage__note"><span class="rk-pulse-dot"></span>本组 P01–P04 全部是模型基于事实的前瞻判断，统一标签为“预测结论”，不参与 A01 风险定级，也不会单独触发告警。</div>
+  <div class="rk-pred-grid">
+    {% for wf in d.predictions %}{{ prediction_card(wf) }}{% endfor %}
+  </div>
+  {% if d.predictions|length < d.counts.predictions %}
+  <div class="rk-stage__more"><span>首页展示 {{ d.predictions|length }} 份代表性预测，其余 {{ d.counts.predictions - d.predictions|length }} 份可在企业清单中逐一查看。</span><a class="rk-btn rk-btn--quiet rk-btn--sm" href="/risk/enterprises?stage=predict">查看全部预测结论 <span>→</span></a></div>
+  {% endif %}
+</section>
+
+{# ------------------------------------------------------------------ 预警 #}
+<section class="rk-stage rk-stage--warn" id="stage-warn" data-rk-stage="warn">
+  <header class="rk-stage__head">
+    <div class="rk-stage__badge"><span>03</span><strong>{{ s_warn.code }}</strong><em>{{ s_warn.en }}</em></div>
+    <div class="rk-stage__title"><div class="rk-stage__titleline"><h2>预警提醒 <small>{{ s_warn.range }}</small></h2><span class="rk-stage__rule rk-stage__rule--warn">关注 / 提示 · 待人工核实</span></div><p>{{ s_warn.desc }}</p></div>
+    <div class="rk-stage__count"><strong>{{ d.counts.w01 }}</strong><span>条弱信号 · {{ d.counts.w02 }} 项核查任务</span><a href="/risk/enterprises?stage=warn">查看全部 →</a></div>
+  </header>
+  <div class="rk-stage__note rk-stage__note--warn"><span class="rk-pulse-dot"></span>W01 只给“关注 / 提示”级别，必须标注“待人工核实”；W02 将核查任务推送给客户经理，回流事实后再更新预测与预警。</div>
+  <div class="rk-subgroup__head"><span class="rk-subgroup__code">W01</span><div><h3>弱信号识别与标注</h3><p>低可信、冲突或传闻线索只作预警，不是风险等级，不直接进入告警。</p></div><span class="rk-subgroup__count">{{ d.counts.w01 }} 条</span></div>
+  <div class="rk-warning-grid">
+    {% for w in d.w01 %}{{ w01_card(w) }}{% endfor %}
+    {% if not d.w01 %}<div class="rk-empty">当前范围未识别到需要标注的弱信号。</div>{% endif %}
+  </div>
+  <div class="rk-subgroup__head rk-subgroup__head--w02"><span class="rk-subgroup__code">W02</span><div><h3>核查推动与结果回流</h3><p>核查任务、责任岗位与回流事实逐项留痕；事实回流后预测与预警立即重算。</p></div><span class="rk-subgroup__count">{{ d.counts.w02 }} 项任务</span></div>
+  <div class="rk-task-grid">
+    {% for group in d.w02 %}{{ w02_card(group, d.role != 'risk_reviewer') }}{% endfor %}
+    {% if not d.w02 %}<div class="rk-empty">当前范围暂无核查任务。</div>{% endif %}
+  </div>
+  {% if d.w02|length < d.counts.w02 or d.w01|length < d.counts.w01 %}<div class="rk-stage__more"><span>首页仅展示重点弱信号与核查任务，完整任务清单请进入企业详情或企业列表。</span><a class="rk-btn rk-btn--quiet rk-btn--sm" href="/risk/enterprises?stage=warn">查看全部预警事项 <span>→</span></a></div>{% endif %}
+</section>
+
+{# ------------------------------------------------------------------ 告警 #}
+<section class="rk-stage rk-stage--alert" id="stage-alert" data-rk-stage="alert">
+  <header class="rk-stage__head">
+    <div class="rk-stage__badge"><span>04</span><strong>{{ s_alert.code }}</strong><em>{{ s_alert.en }}</em></div>
+    <div class="rk-stage__title"><div class="rk-stage__titleline"><h2>告警卡片 <small>{{ s_alert.range }}</small></h2><span class="rk-stage__rule rk-stage__rule--alert">仅高 / 中风险 · 固定八字段</span></div><p>{{ s_alert.desc }}</p></div>
+    <div class="rk-stage__count"><strong>{{ d.counts.alerts_active }}</strong><span>有效告警 · 已失效 {{ d.counts.alerts_invalid }}</span><a href="/risk/enterprises?stage=alert">查看全部 →</a></div>
+  </header>
+  <div class="rk-stage__note rk-stage__note--alert"><span class="rk-pulse-dot"></span>A01 先按前置假设、触发边界、事实可信度与缺口判定风险等级；仅“高 / 中”才由 A02 生成卡片。版本未变不重新生成；前提不成立时保留失效记录并标记“告警失效”。</div>
+  <div class="rk-alert-grid">
+    {% for a in d.alerts %}{{ alert_card(a) }}{% endfor %}
+    {% if not d.alerts %}<div class="rk-empty">当前范围无高 / 中风险告警，按规则不生成告警卡片。</div>{% endif %}
+  </div>
+  <div class="rk-stage__more rk-stage__legend"><span><i class="rk-dot rk-dot--high"></i>高风险红标</span><span><i class="rk-dot rk-dot--medium"></i>中风险黄标</span><span><i class="rk-dot rk-dot--invalid"></i>告警失效（历史版本留痕）</span><span class="rk-stage__legend-note">无风险不出卡片；本页共展示 {{ d.alerts|length }} 张告警卡片。</span></div>
+</section>
+
+{# ------------------------------------------------------------------ 评估 #}
+<section class="rk-stage rk-stage--assess" id="stage-assess" data-rk-stage="assess">
+  <header class="rk-stage__head">
+    <div class="rk-stage__badge"><span>05</span><strong>{{ s_assess.code }}</strong><em>{{ s_assess.en }}</em></div>
+    <div class="rk-stage__title"><div class="rk-stage__titleline"><h2>评估结论 <small>{{ s_assess.range }}</small></h2><span class="rk-stage__rule rk-stage__rule--assess">交叉核验 · 链路 · 影响 · 建议</span></div><p>{{ s_assess.desc }}</p></div>
+    <div class="rk-stage__count"><strong>{{ d.counts.assessments_active }}</strong><span>份有效评估 · 已失效 {{ d.counts.assessments_invalid }}</span><a href="/risk/enterprises?stage=assess">查看全部 →</a></div>
+  </header>
+  <div class="rk-stage__note rk-stage__note--assess"><span class="rk-pulse-dot"></span>S01 标注“印证 / 冲突 / 单一弱信号”；S02 严格使用固定六环节并注明断点；S03 影响程度取“高 / 中 / 待核实”；S04 分贷前、贷中、贷后给出建议。评估与告警共享 version。</div>
+  <div class="rk-assess-grid">
+    {% for wf in d.assessments %}{{ assessment_card(wf) }}{% endfor %}
+    {% if not d.assessments %}<div class="rk-empty">尚未生成有效告警，评估阶段未开始。</div>{% endif %}
+  </div>
+  {% if d.assessments|length < d.counts.assessments_active + d.counts.assessments_invalid %}<div class="rk-stage__more"><span>首页展示 {{ d.assessments|length }} 份重点评估（含失效件与待复核更新件），其余可进入企业清单查看。</span><a class="rk-btn rk-btn--quiet rk-btn--sm" href="/risk/enterprises?stage=assess">查看全部评估 <span>→</span></a></div>{% endif %}
+</section>
+
+{# ------------------------------------------------------------------ 判定 #}
+<section class="rk-stage rk-stage--judge" id="stage-judge" data-rk-stage="judge">
+  <header class="rk-stage__head">
+    <div class="rk-stage__badge"><span>06</span><strong>{{ s_judge.code }}</strong><em>{{ s_judge.en }}</em></div>
+    <div class="rk-stage__title"><div class="rk-stage__titleline"><h2>判定与留存 <small>{{ s_judge.range }}</small></h2><span class="rk-stage__rule rk-stage__rule--judge">9 章报告 · 可追溯</span></div><p>{{ s_judge.desc }}</p></div>
+    <div class="rk-stage__count"><strong>{{ d.counts.judgments_active }}</strong><span>份有效报告 · 已失效 {{ d.counts.judgments_invalid }}</span><a href="/risk/enterprises?stage=judge">查看全部 →</a></div>
+  </header>
+  <div class="rk-stage__note rk-stage__note--judge"><span class="rk-pulse-dot"></span>J01 提供完整研判报告入口（报告头 + 八个正文章节，共 9 章）；J02 留存实体、事实、前提规则与版本指纹。告警版本变化时同步更新，并持续提示“结论已更新，请复核”。</div>
+  <div class="rk-judge-grid-wrap">
+    {% for wf in d.judgments %}{{ judgment_card(wf) }}{% endfor %}
+    {% if not d.judgments %}<div class="rk-empty">尚未进入判定阶段，暂无留存报告。</div>{% endif %}
+  </div>
+</section>
+
+<footer class="rk-home-foot">
+  <div><span class="rk-home-foot__mark">SWM</span><div><strong>社会世界模型 · 本体约束下的可解释风险监测</strong><p>事实底稿 → 预测 → 预警 → 告警 → 评估 → 判定；每一条结论均可回溯到事实来源、可信度、规则口径与版本指纹。</p></div></div>
+  <p class="rk-disclaimer">本结果为情报辅助研判，不替代人工风控审批。原型阶段全部为模拟数据，严禁用于真实客户与真实授信决策。</p>
+</footer>
+
+{# 回流登记弹窗 #}
+<div class="rk-modal" id="rk-feedback-modal" hidden aria-hidden="true">
+  <div class="rk-modal__scrim" data-rk-modal-close></div>
+  <section class="rk-modal__panel" role="dialog" aria-modal="true" aria-labelledby="rk-modal-title">
+    <header class="rk-modal__head"><div><p class="rk-eyebrow">W02 · VERIFICATION FEEDBACK</p><h3 id="rk-modal-title">登记核查回流事实</h3></div><button type="button" class="rk-modal__close" data-rk-modal-close aria-label="关闭">×</button></header>
+    <div class="rk-modal__context"><span>企业</span><b data-rk-modal-enterprise>—</b><span>任务</span><strong data-rk-modal-task>—</strong></div>
+    <form id="rk-feedback-form">
+      <input type="hidden" name="task_id" id="rk-feedback-task">
+      <fieldset class="rk-outcome-group">
+        <legend>回流类型</legend>
+        <label class="rk-outcome"><input type="radio" name="outcome" value="weak_signal" checked><span><b>新增弱信号</b><small>仅更新预测与预警；告警通常不变，不重新生成</small></span></label>
+        <label class="rk-outcome"><input type="radio" name="outcome" value="high_signal"><span><b>新增高可信事实</b><small>印证增强，告警与评估、判定升级新版本并提示复核</small></span></label>
+        <label class="rk-outcome"><input type="radio" name="outcome" value="backup_confirmed"><span><b>备用方案已核实落地</b><small>前提 4 不成立，告警失效，评估与报告同步标失效</small></span></label>
+      </fieldset>
+      <label class="rk-field"><span>事实描述 <small>可留空使用原型默认话术</small></span><textarea name="fact_description" rows="3" maxlength="400" placeholder="例如：客户经理联系本人核实，其确认正在考虑外部机会，尚未取得书面材料。"></textarea></label>
+      <div class="rk-field-row">
+        <label class="rk-field"><span>来源名称</span><input type="text" name="source_name" maxlength="60" placeholder="现场访谈记录"></label>
+        <label class="rk-field"><span>事实类型</span><input type="text" name="event_type" maxlength="40" placeholder="外部求职线索 / 个税中断"></label>
+      </div>
+      <p class="rk-modal__hint">提交后立即执行一次刷新：预测与预警重算；告警、评估、判定仅在 version 变化时更新，并提示“结论已更新，请复核”。</p>
+      <div class="rk-modal__actions"><button type="button" class="rk-btn rk-btn--quiet" data-rk-modal-close>取消</button><button type="submit" class="rk-btn rk-btn--primary" id="rk-feedback-submit">提交回流并刷新 <span>→</span></button></div>
+    </form>
+  </section>
+</div>
+</div>
+{% endif %}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · {{ SITE.name }}</title>
+  <meta name="description" content="{{ SITE.name }} · {{ SITE.subtitle }}：使用平台账号登录本体原生智能体工作台。">
+  <meta name="theme-color" content="#030711">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='img/logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/theme.css') }}?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/login.css') }}?v={{ asset_version }}">
+</head>
+<body class="login-page">
+  <canvas id="bg-particles" class="bg-particles" aria-hidden="true"></canvas>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="bg-aurora__blob bg-aurora__blob--cyan"></span>
+    <span class="bg-aurora__blob bg-aurora__blob--violet"></span>
+    <span class="bg-aurora__blob bg-aurora__blob--teal"></span>
+  </div>
+
+  <div class="login-shell">
+    <section class="login-showcase" aria-label="{{ SITE.name }} 品牌展示">
+      <a class="brand login-brand" href="/login" aria-label="{{ SITE.name }} 登录页">
+        <span class="brand__tile login-brand__tile">
+          <img class="brand__logo" src="{{ url_for('static', path='img/logo.svg') }}" alt="{{ SITE.name }} Logo" width="34" height="34">
+        </span>
+        <span class="brand__text">
+          <span class="brand__name">{{ SITE.name }}</span>
+          <span class="brand__sub">{{ SITE.english }} · {{ SITE.subtitle }}</span>
+        </span>
+      </a>
+
+      <div class="login-cube-stage" aria-hidden="true">
+        <span class="login-cube-stage__ring login-cube-stage__ring--outer"></span>
+        <span class="login-cube-stage__ring login-cube-stage__ring--mid"></span>
+        <span class="login-cube-stage__ring login-cube-stage__ring--inner"></span>
+        <span class="login-cube-stage__halo"></span>
+        <canvas id="brand-cube" class="login-cube__wire"></canvas>
+        <img class="login-cube__logo" src="{{ url_for('static', path='img/logo.svg') }}" alt="" width="248" height="248">
+        <span class="login-cube-stage__node login-cube-stage__node--a"></span>
+        <span class="login-cube-stage__node login-cube-stage__node--b"></span>
+        <span class="login-cube-stage__node login-cube-stage__node--c"></span>
+      </div>
+
+      <div class="login-showcase__copy">
+        <p class="eyebrow"><span class="eyebrow__dot"></span>SOCIAL WORLD MODEL · AGENT PLATFORM</p>
+        <h1>以社会世界模型<br><span class="grad-text">扩展行业智能体应用</span></h1>
+        <p class="login-showcase__lead">本体建模 · 数据映射 · 可解释推理 · AgentScope 智能体</p>
+        <ul class="login-pillars" aria-label="平台能力">
+          <li><span>01</span><div><strong>本体原生</strong><small>ONTOLOGY-NATIVE</small></div></li>
+          <li><span>02</span><div><strong>证据可溯</strong><small>TRACEABLE EVIDENCE</small></div></li>
+          <li><span>03</span><div><strong>推理可释</strong><small>EXPLAINABLE REASONING</small></div></li>
+        </ul>
+      </div>
+
+      <p class="login-showcase__foot">{{ SITE.company }} <span>·</span> v{{ SITE.version }}</p>
+    </section>
+
+    <main class="login-auth">
+      <section class="login-card" aria-labelledby="login-title">
+        <div class="login-card__brand">
+          <span class="brand__tile login-brand__tile">
+            <img class="brand__logo" src="{{ url_for('static', path='img/logo.svg') }}" alt="" width="28" height="28">
+          </span>
+          <span><strong>{{ SITE.name }}</strong><small>{{ SITE.subtitle }}</small></span>
+        </div>
+
+        <header class="login-card__head">
+          <p class="panel__eyebrow">WELCOME BACK · 身份验证</p>
+          <h2 id="login-title">登录<span class="grad-text">魔方幻影</span></h2>
+          <p>使用平台账号进入本体原生智能体工作台。</p>
+        </header>
+
+        <div id="login-alert" class="login-alert{% if error %} is-error{% endif %}" role="alert"{% if not error %} hidden{% endif %}>{{ error }}</div>
+
+        <form id="login-form" class="login-form" method="post" action="/login">
+          <input type="hidden" name="next" value="{{ next }}">
+          <label class="field" for="username">
+            <span>用户名 · USERNAME</span>
+            <span class="login-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.5-4.3 3-6.7 7.2-6.7s6.7 2.4 7.2 6.7"/></svg>
+              <input id="username" name="username" type="text" value="{{ username }}" placeholder="请输入用户名" required maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+            </span>
+          </label>
+          <label class="field" for="password">
+            <span>密码 · PASSWORD</span>
+            <span class="login-input login-input--password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor" stroke="none"/></svg>
+              <input id="password" name="password" type="password" value="" placeholder="请输入密码（默认管理员可留空）" maxlength="128" autocomplete="current-password">
+              <button type="button" class="login-eye" id="password-toggle" aria-label="显示密码" aria-pressed="false" title="显示密码">
+                <svg class="login-eye__show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                <svg class="login-eye__hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A9.9 9.9 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-3 3.6M6.1 6.9A16 16 0 0 0 2.5 12s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.6"/></svg>
+              </button>
+            </span>
+          </label>
+          <div class="login-form__meta">
+            <span><i class="status-dot is-on"></i>安全会话</span>
+            <span>登录状态保留 7 天</span>
+          </div>
+          <button class="btn btn--primary login-submit" id="login-submit" type="submit">
+            <span class="login-submit__label">登录平台</span>
+            <span class="login-submit__arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="login-hint login-demo">
+          <div class="login-demo__title"><span class="login-hint__icon" aria-hidden="true">i</span><div><strong>演示账号 · 三种风险监测视角</strong><span>点击任一账号自动填入，再登录查看该角色专属的风险提醒</span></div></div>
+          <div class="login-demo__list" role="group" aria-label="演示账号快捷填入">
+            <button type="button" class="login-demo__item is-selected" data-login-demo data-username="admin" data-password=""><b>管</b><span><strong>业务管理人员</strong><small>admin · 密码留空</small></span><em>全量治理 →</em></button>
+            <button type="button" class="login-demo__item" data-login-demo data-username="chenjing" data-password="Risk@2026"><b>客</b><span><strong>客户经理</strong><small>chenjing · Risk@2026</small></span><em>核实线索 →</em></button>
+            <button type="button" class="login-demo__item" data-login-demo data-username="zhouyan" data-password="Risk@2026"><b>审</b><span><strong>风控审查人员</strong><small>zhouyan · Risk@2026</small></span><em>复核结论 →</em></button>
+          </div>
+          <p class="login-demo__foot">首次启动自动创建演示账号；原型数据均为模拟，不替代人工风控审批。登录后可在「用户与权限」中修改密码。</p>
+        </div>
+
+        <footer class="login-card__foot">
+          <span>LOCAL DEPLOYMENT</span><span>·</span><span>HTTPONLY SESSION</span><span>·</span><span>v{{ SITE.version }}</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', path='js/particles.js') }}?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', path='js/brand-cube.js') }}?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', path='js/login.js') }}?v={{ asset_version }}" defer></script>
+</body>
+</html>

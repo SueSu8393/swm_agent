@@ -1,0 +1,204 @@
+{
+  "ontology_id": "bank-scitech-finance",
+  "database": "C:\\Users\\einst\\Documents\\source\\swm_agent\\data\\bank_scitech.db",
+  "ontology_version": {
+    "active_version": "v1.1.0",
+    "version_info": "1.1.0",
+    "file_path": "C:\\Users\\einst\\Documents\\source\\swm_agent\\data\\ontology\\versions\\bank-scitech-finance\\ov-ffdc4c06ab\\bank-scitech-finance-v1.1.0.ttl",
+    "expected_version": "v1.1.0",
+    "ok": true
+  },
+  "cases": 50,
+  "grade_counts": {
+    "高": 12,
+    "中": 10,
+    "无": 28
+  },
+  "rule_evaluation": {
+    "rules": 14,
+    "hit_rules": 14,
+    "hit_total": 154,
+    "duration_ms": 2856.2,
+    "rules_meta": [
+      {
+        "code": "BK_FACT_CONFLICT",
+        "name": "多源事实冲突",
+        "category": "alert",
+        "severity": "高",
+        "hits": 3
+      },
+      {
+        "code": "BK_PREMISE_FAIL",
+        "name": "前提校验未通过",
+        "category": "alert",
+        "severity": "中",
+        "hits": 16
+      },
+      {
+        "code": "BK_PATENT_CHANGED",
+        "name": "专利发明人变更提示",
+        "category": "alert",
+        "severity": "高",
+        "hits": 12
+      },
+      {
+        "code": "BK_BACKUP_UNVERIFIED",
+        "name": "备用方案未核实降级",
+        "category": "alert",
+        "severity": "中",
+        "hits": 10
+      },
+      {
+        "code": "BK_WEAK_SIGNAL",
+        "name": "弱信号待人工核实",
+        "category": "alert",
+        "severity": "中",
+        "hits": 7
+      },
+      {
+        "code": "BK_HIGH_RISK",
+        "name": "异动高风险判定",
+        "category": "risk",
+        "severity": "高",
+        "hits": 12
+      },
+      {
+        "code": "BK_MEDIUM_RISK",
+        "name": "异动中风险待核实",
+        "category": "risk",
+        "severity": "中",
+        "hits": 10
+      },
+      {
+        "code": "BK_CROSS_VERIFIED",
+        "name": "多源高可信交叉印证",
+        "category": "tag",
+        "severity": "中",
+        "hits": 17
+      },
+      {
+        "code": "BK_BACKUP_BREAK",
+        "name": "已备案备用方案断链",
+        "category": "tag",
+        "severity": "低",
+        "hits": 5
+      },
+      {
+        "code": "BK_INTERNAL_TRANSFER",
+        "name": "仅内部调岗排除",
+        "category": "tag",
+        "severity": "低",
+        "hits": 4
+      },
+      {
+        "code": "BK_NONCORE_EXCLUDED",
+        "name": "非核心对象/产品排除",
+        "category": "tag",
+        "severity": "低",
+        "hits": 13
+      },
+      {
+        "code": "BK_RUMOR_EXCLUDED",
+        "name": "无来源传闻不采信",
+        "category": "tag",
+        "severity": "低",
+        "hits": 2
+      },
+      {
+        "code": "BK_NO_SIGNAL",
+        "name": "未发现可溯源核心信号",
+        "category": "tag",
+        "severity": "低",
+        "hits": 15
+      },
+      {
+        "code": "BK_NO_RISK",
+        "name": "不触发风险告警",
+        "category": "tag",
+        "severity": "低",
+        "hits": 28
+      }
+    ]
+  },
+  "expected_vs_rule": {
+    "matched": 50,
+    "total": 50,
+    "accuracy": 1.0,
+    "confusion_matrix": {
+      "中→中": 10,
+      "无→无": 28,
+      "高→高": 12
+    },
+    "mismatches": []
+  },
+  "reverse_reasoning": {
+    "checked": 50,
+    "complete": 50,
+    "complete_rate": 1.0,
+    "path_incomplete_for_risk_cases": []
+  },
+  "ontology_structure": {
+    "triples": 7787,
+    "classes": 1037,
+    "object_properties": 77,
+    "datatype_properties": 65,
+    "required_classes": {
+      "SciTechEnterprise": true,
+      "CoreProduct": true,
+      "CoreTechnicalAsset": true,
+      "CoreTechnicalPersonnel": true,
+      "Patent": true,
+      "BusinessImplementation": true,
+      "EmployeeDeparture": true,
+      "ExternalJobSeeking": true,
+      "JobHopping": true,
+      "InternalTransfer": true,
+      "TechnicalHandover": true,
+      "TimePoint": true
+    },
+    "required_properties": {
+      "manufactures": true,
+      "dependsOn": true,
+      "masters": true,
+      "attachedTo": true,
+      "affiliatedWith": true,
+      "contributesTo": true,
+      "involves": true,
+      "actsOn": true,
+      "affects": true,
+      "occursAt": true,
+      "embodiedAs": true
+    },
+    "all_required_present": true
+  },
+  "mapping": {
+    "mappings": 8,
+    "tables": "core_products、core_technologies、enterprises、patents、personnel、personnel_events、time_points",
+    "mapped_rows": 1144,
+    "data_triples": 10251,
+    "data_subjects": 1144,
+    "event_instances": 232,
+    "required_mapping_tables": []
+  },
+  "domain_range": {
+    "checked": 2080,
+    "violations": [],
+    "violation_count": 0
+  },
+  "critical_ontology_links": {
+    "total": 154,
+    "verified": 154,
+    "coverage": 1.0
+  },
+  "counterfactual": {
+    "backup_override_all_high_cases_become_no_risk": true,
+    "weak_only_all_high_cases_become_medium": true,
+    "high_cases_checked": 12
+  },
+  "conclusion": "在本场景 50 例、14 条规则、8 条映射上，规则判定与独立标注一致 50/50，反向解释完整 50/50，关键本体关系覆盖 154/154，映射域/值域违规 0；可认为本体对本场景的最小化建模是充分、可追溯且内部一致的。该结论只验证本场景的建模充分性，不等同于对真实世界业务事实或普遍本体的证明。",
+  "limitations": [
+    "所有企业、人员、专利与事件均为原型模拟数据，不代表真实客户。",
+    "数据已被设计为与本体结构对齐；本校验证明的是模型可表达、关系可贯通、规则与标注一致，不证明现实事实真伪。",
+    "若后续新增产品、技术或异动类型而本体未扩展，应重新运行本校验。"
+  ]
+}

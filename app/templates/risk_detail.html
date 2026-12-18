@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}{{ workflow.enterprise_name }} · 风险成熟度详情 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-risk-detail{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/risk.css') }}?v={{ asset_version }}">{% endblock %}
+{% block main %}
+{% from "risk/_macros.html" import prediction_card, alert_card, w01_card, w02_card, assessment_card, judgment_card, facts_grid %}
+{% set wf = workflow %}{% set a = wf.alert %}{% set asm = wf.assessment %}{% set j = wf.judgment %}
+<div class="rk-app rk-detail rk-role--{{ role_class }}" data-risk-detail data-role="{{ role }}" data-enterprise-id="{{ wf.enterprise_id }}" data-version="{{ wf.alert_version }}" data-refresh-seconds="{{ meta.refresh_interval_seconds }}">
+  <nav class="rk-breadcrumb" aria-label="面包屑"><a href="/">风险总览</a><span>/</span><a href="/risk/enterprises">企业清单</a><span>/</span><b>{{ wf.enterprise_name }}</b><span class="rk-breadcrumb__role"><i>{{ persona.mark }}</i>{{ persona.label }}视角</span></nav>
+
+  <header class="rk-detail-hero rk-detail-hero--{% if wf.alert_status == 'invalid' %}invalid{% elif wf.alert_status == 'active' and a.risk_level == '高' %}high{% elif wf.alert_status == 'active' %}medium{% else %}clear{% endif %}">
+    <div class="rk-detail-hero__main">
+      <p class="rk-eyebrow">ENTERPRISE RISK WORKSPACE · 企业风险成熟度详情</p>
+      <div class="rk-detail-hero__title">
+        <h1>{{ wf.enterprise_name }}</h1>
+        {% if wf.alert_status == 'active' %}<span class="rk-risk-badge rk-risk-badge--{% if a.risk_level == '高' %}high{% else %}medium{% endif %}"><i></i>{{ a.risk_label }} · v{{ wf.alert_version }}</span>
+        {% elif wf.alert_status == 'invalid' %}<span class="rk-status-tag rk-status-tag--invalid">告警失效 · v{{ wf.alert_version }}</span>
+        {% else %}<span class="rk-status-tag rk-status-tag--neutral">未生成告警卡片</span>{% endif %}
+      </div>
+      <div class="rk-detail-hero__meta"><span><small>企业ID</small><code>{{ wf.enterprise_id }}</code></span><span><small>赛道</small>{{ wf.industry_track }}</span><span><small>信贷阶段</small>{{ wf.loan_stage }}</span><span><small>案例编号</small>{{ wf.case_id }}</span>{% if a %}<span><small>告警ID</small><code>{{ wf.alert_id }}</code></span>{% endif %}</div>
+    </div>
+    <div class="rk-detail-hero__side">
+      {% if wf.alert_status == 'active' and a.needs_review %}<div class="rk-review-notice"><span class="rk-review-notice__pulse"></span><b>结论已更新，请复核</b><span>version {{ wf.alert_version }} · 告警、评估、判定同步更新</span></div>{% endif %}
+      {% if wf.alert_status == 'invalid' %}<div class="rk-invalid-banner"><b>告警失效</b><span>前置假设不成立，评估与研判报告同步标失效，请复核。</span></div>{% endif %}
+      <div class="rk-detail-hero__actions">
+        {% if wf.alert_status != 'none' %}<a class="rk-btn rk-btn--report rk-btn--sm" href="/risk/enterprises/{{ wf.enterprise_id }}/report">{{ '查看失效报告留痕' if wf.alert_status == 'invalid' else '查看完整研判报告' }} <span>→</span></a>{% endif %}
+        {% if can_ack %}<button type="button" class="rk-btn rk-btn--primary rk-btn--sm" data-rk-ack data-enterprise-id="{{ wf.enterprise_id }}">确认已复核</button>{% endif %}
+        {% if can_feedback %}<button type="button" class="rk-btn rk-btn--quiet rk-btn--sm" data-rk-detail-refresh>↻ 刷新预测与预警</button>{% endif %}
+      </div>
+      <p class="rk-detail-hero__refresh">最近刷新 {{ wf.refreshed_at[:16].replace('T',' ') }} · 预测/预警 v{{ wf.prediction_revision }}/{{ wf.warning_revision }} · 告警版本 v{{ wf.alert_version }}</p>
+    </div>
+  </header>
+
+  {# ---------------------------------------------------------- 风险成熟度时间轴 #}
+  <section class="rk-timeline-panel" aria-labelledby="rk-timeline-title">
+    <header class="rk-timeline-panel__head">
+      <div><p class="rk-eyebrow">RISK MATURITY TIMELINE · 六阶成熟度</p><h2 id="rk-timeline-title">风险成熟度时间轴</h2></div>
+      <div class="rk-status-legend"><span>状态说明</span><i class="rk-st rk-st--done">已完成</i><i class="rk-st rk-st--active">进行中</i><i class="rk-st rk-st--pending">待核实</i><i class="rk-st rk-st--idle">未开始</i><i class="rk-st rk-st--invalid">已失效</i></div>
+    </header>
+    <ol class="rk-timeline" data-timeline>
+      {% for node in wf.timeline %}
+      <li class="rk-tl-node rk-tl-node--{{ node.tone }}" data-node="{{ node.key }}" data-status="{{ node.status }}">
+        <div class="rk-tl-node__rail"><span class="rk-tl-node__dot">{% if node.tone == 'done' %}✓{% elif node.tone == 'invalid' %}×{% elif node.tone == 'pending' %}!{% elif node.tone == 'active' %}◐{% else %}·{% endif %}</span>{% if not loop.last %}<i class="rk-tl-node__line"></i>{% endif %}</div>
+        <div class="rk-tl-node__body">
+          <div class="rk-tl-node__top"><code>{{ node.code }}</code><span class="rk-st rk-st--{{ node.tone }}">{{ node.status }}</span></div>
+          <h3>{{ node.label }}<em>{{ node.en }}</em></h3>
+          <p class="rk-tl-node__summary">{{ node.summary }}</p>
+          <p class="rk-tl-node__detail">{{ node.detail }}</p>
+          <time>{{ node.timestamp[:16].replace('T',' ') if node.timestamp else '—' }}</time>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {# ---------------------------------------------------------- 发现 #}
+  <section class="rk-stage rk-stage--discover rk-detail-stage" id="discover">
+    <header class="rk-stage__head"><div class="rk-stage__badge"><span>01</span><strong>发现</strong><em>DISCOVERY</em></div><div class="rk-stage__title"><div class="rk-stage__titleline"><h2>D01–D04 事实底稿</h2><span class="rk-stage__rule">只列事实 · 不下结论</span></div><p>展示企业报送、银行尽调、政府权威数据与合规公开渠道的客观事实、来源与可信度。事实底稿不直接给出风险结论。</p></div><div class="rk-stage__count"><strong>{{ wf.facts.total }}</strong><span>条可溯源事实</span></div></header>
+    {{ facts_grid(wf.facts, 50) }}
+    <div class="rk-facts-foot"><span><i></i>{{ wf.facts.disclaimer }}</span><span>事实底稿更新于 {{ wf.facts.updated_at[:16].replace('T',' ') }}</span></div>
+  </section>
+
+  {# ---------------------------------------------------------- 预测 #}
+  <section class="rk-stage rk-stage--predict rk-detail-stage" id="predict">
+    <header class="rk-stage__head"><div class="rk-stage__badge"><span>02</span><strong>预测</strong><em>PREDICT</em></div><div class="rk-stage__title"><div class="rk-stage__titleline"><h2>P01–P04 预测结论</h2><span class="rk-stage__rule rk-stage__rule--predict">预测结论 ≠ 风险等级</span></div><p>从信号强度、绑定脆弱性、备用缺口、传导可能性四个维度形成前瞻判断；所有条目标签均为“预测结论”，不参与 A01 风险定级。</p></div><div class="rk-stage__count"><strong>v{{ wf.prediction_revision }}</strong><span>预测重算于 {{ wf.prediction.updated_at[:16].replace('T',' ') }}</span></div></header>
+    <div class="rk-pred-detail-grid">
+      {% for item in wf.prediction['items'] %}
+      <article class="rk-pred-detail rk-pred-detail--{{ item.code|lower }}"><header><code>{{ item.code }}</code><div><h3>{{ item.name }}</h3><span class="rk-code-pill rk-code-pill--predict">预测结论</span></div><strong>{{ item.score_text }}</strong></header><p class="rk-pred-detail__label">{{ item.label }}</p><div class="rk-pred-row__meter"><i style="--rk-score: {{ item.score }}%"></i></div><ul>{% for basis in item.basis %}<li>{{ basis }}</li>{% endfor %}</ul></article>
+      {% endfor %}
+    </div>
+    <div class="rk-stage__note"><span class="rk-pulse-dot"></span>{{ wf.prediction.disclaimer }}预测会随每次刷新重算，可独立于告警更新。</div>
+  </section>
+
+  {# ---------------------------------------------------------- 预警 #}
+  <section class="rk-stage rk-stage--warn rk-detail-stage" id="warn">
+    <header class="rk-stage__head"><div class="rk-stage__badge"><span>03</span><strong>预警</strong><em>EARLY WARNING</em></div><div class="rk-stage__title"><div class="rk-stage__titleline"><h2>W01–W02 预警与核查</h2><span class="rk-stage__rule rk-stage__rule--warn">关注 / 提示 · 待人工核实</span></div><p>W01 只给关注或提示级别，所有弱信号均标注“待人工核实”；W02 展示核查任务、责任岗位与已回流事实。预警不是告警。</p></div><div class="rk-stage__count"><strong>{{ wf.warnings.w01|length }} / {{ wf.warnings.w02|length }}</strong><span>条弱信号 / 项核查任务</span></div></header>
+    {% if wf.warnings.w01 %}
+    <div class="rk-subgroup__head"><span class="rk-subgroup__code">W01</span><div><h3>弱信号识别与标注</h3><p>仅代表关注或提示，必须待人工核实，不作为风险等级或告警结论。</p></div></div>
+    <div class="rk-warning-grid">{% for w in wf.warnings.w01 %}{{ w01_card(w) }}{% endfor %}</div>
+    {% endif %}
+    {% if w02_group %}
+    <div class="rk-subgroup__head rk-subgroup__head--w02"><span class="rk-subgroup__code">W02</span><div><h3>核查推动与结果回流</h3><p>任务由客户经理承办；回流事实进入事实底稿并触发预测、预警重算。</p></div></div>
+    <div class="rk-task-grid rk-task-grid--detail">{{ w02_card(w02_group, can_feedback) }}</div>
+    {% endif %}
+    {% if not wf.warnings.w01 and not w02_group %}<div class="rk-empty">未识别到需要人工核实的弱信号，也无核查任务。</div>{% endif %}
+  </section>
+
+  {# ---------------------------------------------------------- 告警 #}
+  <section class="rk-stage rk-stage--alert rk-detail-stage" id="alert">
+    <header class="rk-stage__head"><div class="rk-stage__badge"><span>04</span><strong>告警</strong><em>ALERT</em></div><div class="rk-stage__title"><div class="rk-stage__titleline"><h2>A01–A02 告警卡片</h2><span class="rk-stage__rule rk-stage__rule--alert">仅高 / 中风险 · 固定八字段</span></div><p>仅当 A01 判定为高 / 中风险时生成；卡片字段固定为告警ID、企业名称、企业ID、风险等级、一句话结论、事实来源标签、生成时间、详情入口，并带 version。内容未变不重新生成。</p></div></header>
+    {% if a %}
+    <div class="rk-alert-detail-wrap">{{ alert_card(a) }}</div>
+    {% else %}
+    <div class="rk-empty rk-empty--alert"><strong>A01 未判定为高 / 中风险</strong><span>按规则不生成告警卡片，因此评估与报告阶段保持未开始。</span></div>
+    {% endif %}
+  </section>
+
+  {# ---------------------------------------------------------- 评估 #}
+  <section class="rk-stage rk-stage--assess rk-detail-stage" id="assess">
+    <header class="rk-stage__head"><div class="rk-stage__badge"><span>05</span><strong>评估</strong><em>ASSESS</em></div><div class="rk-stage__title"><div class="rk-stage__titleline"><h2>S01–S04 评估结论</h2><span class="rk-stage__rule rk-stage__rule--assess">交叉核验 · 链路 · 影响 · 建议</span></div><p>评估与告警共享 version，仅在 version 变化或失效时同步更新。</p></div></header>
+    {% if asm %}<div class="rk-assess-grid rk-assess-grid--detail">{{ assessment_card(wf) }}</div>{% else %}<div class="rk-empty">告警未生成，S01–S04 评估尚未开始。</div>{% endif %}
+  </section>
+
+  {# ---------------------------------------------------------- 判定 #}
+  <section class="rk-stage rk-stage--judge rk-detail-stage" id="judgment">
+    <header class="rk-stage__head"><div class="rk-stage__badge"><span>06</span><strong>判定</strong><em>DECISION</em></div><div class="rk-stage__title"><div class="rk-stage__titleline"><h2>J01–J02 判定与留存</h2><span class="rk-stage__rule rk-stage__rule--judge">9 章报告 · 可追溯</span></div><p>J01 完整研判报告入口固定 9 章；J02 留存实体、事实、前提、规则与版本指纹。失效或版本更新时同步标记并提示复核。</p></div></header>
+    {% if j %}<div class="rk-judge-grid-wrap rk-judge-grid-wrap--detail">{{ judgment_card(wf) }}</div>{% else %}<div class="rk-empty">尚未进入判定阶段，暂无完整研判报告与追溯标识。</div>{% endif %}
+  </section>
+
+  {# ---------------------------------------------------------- 版本留痕 #}
+  <section class="rk-versions" id="versions">
+    <header><div><p class="rk-eyebrow">VERSION LEDGER · 版本留痕</p><h2>告警 / 评估 / 判定版本台账</h2></div><span class="rk-version-ledger__hint">每次版本变化均保留快照与追溯标识；未变化不产生新版本。</span></header>
+    {% if versions %}
+    <div class="rk-version-table-wrap"><table class="rk-version-table"><thead><tr><th>version</th><th>告警ID</th><th>状态</th><th>风险等级</th><th>生成 / 失效时间</th><th>J02 追溯标识</th><th>说明</th></tr></thead><tbody>
+      {% for v in versions %}
+      <tr class="{% if v.version == wf.alert_version %}is-current{% endif %}"><td><b>v{{ v.version }}</b>{% if v.version == wf.alert_version %}<small>当前</small>{% endif %}</td><td><code>{{ v.alert_id }}</code></td><td><span class="rk-status-tag rk-status-tag--{% if v.status == 'invalid' %}invalid{% else %}active{% endif %}">{{ '已失效' if v.status == 'invalid' else '有效' }}</span></td><td>{{ v.risk_label or '—' }}</td><td>{{ v.generated_at }}{% if v.invalidated_at %}<br><small>失效 {{ v.invalidated_at[:16].replace('T',' ') }}</small>{% endif %}</td><td><code class="rk-trace-mini">{{ v.trace_id or '—' }}</code></td><td class="rk-version-table__reason">{% if v.status == 'invalid' %}{{ v.reason }}{% elif v.version > 1 %}结论变化后生成新版本{% else %}首次生成，多源 / 单一来源按 A01 判定{% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="rk-empty">该企业当前无高 / 中风险告警，未产生版本记录。</div>{% endif %}
+  </section>
+
+  <footer class="rk-home-foot"><div><span class="rk-home-foot__mark">SWM</span><div><strong>事实可溯 · 规则可释 · 版本可追</strong><p>本页为 {{ persona.label }} 视角。角色不同，可见范围与提醒重点不同；所有判断均受同一套风险边界与版本规则约束。</p></div></div><p class="rk-disclaimer">本结果为情报辅助研判，不替代人工风控审批。原型阶段全部为模拟数据，严禁用于真实客户与真实授信决策。</p></footer>
+
+  {% if can_feedback %}
+  <div class="rk-modal" id="rk-feedback-modal" hidden aria-hidden="true"><div class="rk-modal__scrim" data-rk-modal-close></div><section class="rk-modal__panel" role="dialog" aria-modal="true" aria-labelledby="rk-modal-title"><header class="rk-modal__head"><div><p class="rk-eyebrow">W02 · VERIFICATION FEEDBACK</p><h3 id="rk-modal-title">登记核查回流事实</h3></div><button type="button" class="rk-modal__close" data-rk-modal-close aria-label="关闭">×</button></header><div class="rk-modal__context"><span>企业</span><b data-rk-modal-enterprise>—</b><span>任务</span><strong data-rk-modal-task>—</strong></div><form id="rk-feedback-form"><input type="hidden" name="task_id" id="rk-feedback-task"><fieldset class="rk-outcome-group"><legend>回流类型</legend><label class="rk-outcome"><input type="radio" name="outcome" value="weak_signal" checked><span><b>新增弱信号</b><small>仅更新预测与预警；告警通常不变，不重新生成</small></span></label><label class="rk-outcome"><input type="radio" name="outcome" value="high_signal"><span><b>新增高可信事实</b><small>印证增强，告警与评估、判定升级新版本并提示复核</small></span></label><label class="rk-outcome"><input type="radio" name="outcome" value="backup_confirmed"><span><b>备用方案已核实落地</b><small>前提 4 不成立，告警失效，评估与报告同步标失效</small></span></label></fieldset><label class="rk-field"><span>事实描述 <small>可留空使用原型默认话术</small></span><textarea name="fact_description" rows="3" maxlength="400" placeholder="例如：客户经理联系本人核实，其确认正在考虑外部机会，尚未取得书面材料。"></textarea></label><div class="rk-field-row"><label class="rk-field"><span>来源名称</span><input type="text" name="source_name" maxlength="60" placeholder="现场访谈记录"></label><label class="rk-field"><span>事实类型</span><input type="text" name="event_type" maxlength="40" placeholder="外部求职线索 / 个税中断"></label></div><p class="rk-modal__hint">提交后立即执行一次刷新：预测与预警重算；告警、评估、判定仅在 version 变化时更新，并提示“结论已更新，请复核”。</p><div class="rk-modal__actions"><button type="button" class="rk-btn rk-btn--quiet" data-rk-modal-close>取消</button><button type="submit" class="rk-btn rk-btn--primary" id="rk-feedback-submit">提交回流并刷新 <span>→</span></button></div></form></section></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='js/risk.js') }}?v={{ asset_version }}" defer></script>{% endblock %}

@@ -1,0 +1,93 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ns1: <https://phantom.example/ontology/service#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://phantom.example/data/followup/FU-001> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-001" ;
+    dcterms:identifier "FU-001"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "95598 热线"^^xsd:string ;
+    ns1:followUpFeedback "抢修及时，但停电通知较晚"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260001> ;
+    ns1:followUpMinutes 32 ;
+    ns1:followUpNo "FU-001"^^xsd:string ;
+    ns1:followUpScore 3.6 .
+
+<https://phantom.example/data/followup/FU-002> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-002" ;
+    dcterms:identifier "FU-002"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "网上国网 App"^^xsd:string ;
+    ns1:followUpFeedback "现场处理专业"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260002> ;
+    ns1:followUpMinutes 78 ;
+    ns1:followUpNo "FU-002"^^xsd:string ;
+    ns1:followUpScore 3.9 .
+
+<https://phantom.example/data/followup/FU-003> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-003" ;
+    dcterms:identifier "FU-003"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "微信公众号"^^xsd:string ;
+    ns1:followUpFeedback "响应较慢，希望加快派单"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260003> ;
+    ns1:followUpMinutes 126 ;
+    ns1:followUpNo "FU-003"^^xsd:string ;
+    ns1:followUpScore 3.2 .
+
+<https://phantom.example/data/followup/FU-004> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-004" ;
+    dcterms:identifier "FU-004"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "95598 热线"^^xsd:string ;
+    ns1:followUpFeedback "停电造成损失，沟通不充分"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260005> ;
+    ns1:followUpMinutes 45 ;
+    ns1:followUpNo "FU-004"^^xsd:string ;
+    ns1:followUpScore 2.8 .
+
+<https://phantom.example/data/followup/FU-005> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-005" ;
+    dcterms:identifier "FU-005"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "微信公众号"^^xsd:string ;
+    ns1:followUpFeedback "电压波动仍有发生"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260007> ;
+    ns1:followUpMinutes 92 ;
+    ns1:followUpNo "FU-005"^^xsd:string ;
+    ns1:followUpScore 3.4 .
+
+<https://phantom.example/data/followup/FU-006> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-006" ;
+    dcterms:identifier "FU-006"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "95598 热线"^^xsd:string ;
+    ns1:followUpFeedback "恢复供电较快"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260008> ;
+    ns1:followUpMinutes 28 ;
+    ns1:followUpNo "FU-006"^^xsd:string ;
+    ns1:followUpScore 4.2 .
+
+<https://phantom.example/data/followup/FU-007> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-007" ;
+    dcterms:identifier "FU-007"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "微信公众号"^^xsd:string ;
+    ns1:followUpFeedback "计划停电未提前通知"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260012> ;
+    ns1:followUpMinutes 41 ;
+    ns1:followUpNo "FU-007"^^xsd:string ;
+    ns1:followUpScore 2.5 .
+
+<https://phantom.example/data/followup/FU-008> a ns1:ServiceFollowUp ;
+    rdfs:label "FU-008" ;
+    dcterms:identifier "FU-008"^^xsd:string ;
+    dcterms:source "sqlite:service-followups" ;
+    ns1:followUpChannel "95598 热线"^^xsd:string ;
+    ns1:followUpFeedback "保电服务到位"^^xsd:string ;
+    ns1:followUpFor <https://phantom.example/data/complaint/T20260009> ;
+    ns1:followUpMinutes 22 ;
+    ns1:followUpNo "FU-008"^^xsd:string ;
+    ns1:followUpScore 4.6 .
+

@@ -1,0 +1,71 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ns1: <https://phantom.example/ontology/power#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://phantom.example/data/outage/ON-2026-001> a ns1:OutageNotice ;
+    rdfs:label "ON-2026-001" ;
+    dcterms:identifier "ON-2026-001"^^xsd:string ;
+    dcterms:source "sqlite:power-outages" ;
+    ns1:announcedFor <https://phantom.example/data/equipment/E001> ;
+    ns1:noticeNo "ON-2026-001"^^xsd:string ;
+    ns1:noticeStatus "已发布"^^xsd:string ;
+    ns1:outageEnd "2026-12-15T12:00:00"^^xsd:dateTime ;
+    ns1:outageReason "主变冷却器检修"^^xsd:string ;
+    ns1:outageStart "2026-12-15T08:00:00"^^xsd:dateTime .
+
+<https://phantom.example/data/outage/ON-2026-002> a ns1:OutageNotice ;
+    rdfs:label "ON-2026-002" ;
+    dcterms:identifier "ON-2026-002"^^xsd:string ;
+    dcterms:source "sqlite:power-outages" ;
+    ns1:announcedFor <https://phantom.example/data/equipment/E010> ;
+    ns1:noticeNo "ON-2026-002"^^xsd:string ;
+    ns1:noticeStatus "已发布"^^xsd:string ;
+    ns1:outageEnd "2026-12-16T17:00:00"^^xsd:dateTime ;
+    ns1:outageReason "开关柜受潮处理"^^xsd:string ;
+    ns1:outageStart "2026-12-16T09:00:00"^^xsd:dateTime .
+
+<https://phantom.example/data/outage/ON-2026-003> a ns1:OutageNotice ;
+    rdfs:label "ON-2026-003" ;
+    dcterms:identifier "ON-2026-003"^^xsd:string ;
+    dcterms:source "sqlite:power-outages" ;
+    ns1:announcedFor <https://phantom.example/data/equipment/E015> ;
+    ns1:noticeNo "ON-2026-003"^^xsd:string ;
+    ns1:noticeStatus "待执行"^^xsd:string ;
+    ns1:outageEnd "2026-12-17T11:30:00"^^xsd:dateTime ;
+    ns1:outageReason "主变高压侧接头处理"^^xsd:string ;
+    ns1:outageStart "2026-12-17T07:30:00"^^xsd:dateTime .
+
+<https://phantom.example/data/outage/ON-2026-004> a ns1:OutageNotice ;
+    rdfs:label "ON-2026-004" ;
+    dcterms:identifier "ON-2026-004"^^xsd:string ;
+    dcterms:source "sqlite:power-outages" ;
+    ns1:announcedFor <https://phantom.example/data/equipment/E019> ;
+    ns1:noticeNo "ON-2026-004"^^xsd:string ;
+    ns1:noticeStatus "待执行"^^xsd:string ;
+    ns1:outageEnd "2026-12-18T18:00:00"^^xsd:dateTime ;
+    ns1:outageReason "开关柜机械闭锁检修"^^xsd:string ;
+    ns1:outageStart "2026-12-18T13:00:00"^^xsd:dateTime .
+
+<https://phantom.example/data/outage/ON-2026-005> a ns1:OutageNotice ;
+    rdfs:label "ON-2026-005" ;
+    dcterms:identifier "ON-2026-005"^^xsd:string ;
+    dcterms:source "sqlite:power-outages" ;
+    ns1:announcedFor <https://phantom.example/data/equipment/E022> ;
+    ns1:noticeNo "ON-2026-005"^^xsd:string ;
+    ns1:noticeStatus "草稿"^^xsd:string ;
+    ns1:outageEnd "2026-12-19T12:00:00"^^xsd:dateTime ;
+    ns1:outageReason "配变换油"^^xsd:string ;
+    ns1:outageStart "2026-12-19T09:00:00"^^xsd:dateTime .
+
+<https://phantom.example/data/outage/ON-2026-006> a ns1:OutageNotice ;
+    rdfs:label "ON-2026-006" ;
+    dcterms:identifier "ON-2026-006"^^xsd:string ;
+    dcterms:source "sqlite:power-outages" ;
+    ns1:announcedFor <https://phantom.example/data/equipment/E004> ;
+    ns1:noticeNo "ON-2026-006"^^xsd:string ;
+    ns1:noticeStatus "已发布"^^xsd:string ;
+    ns1:outageEnd "2026-12-20T16:30:00"^^xsd:dateTime ;
+    ns1:outageReason "开关柜局放处理"^^xsd:string ;
+    ns1:outageStart "2026-12-20T08:30:00"^^xsd:dateTime .
+

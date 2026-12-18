@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="edge" x1="18" y1="108" x2="112" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2dd4bf"/>
+      <stop offset=".52" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="faceA" x1="64" y1="24" x2="64" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22d3ee" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#0e7490" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="faceB" x1="28" y1="58" x2="100" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2dd4bf" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity=".08"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="1.1" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- phantom echo layers -->
+  <g opacity=".2" transform="translate(9 -5) scale(.82)" filter="url(#soft)">
+    <path d="M64 20 108 44 64 68 20 44Z" stroke="#67e8f9" stroke-width="1.4"/>
+    <path d="M20 44v40l44 24 44-24V44M64 68v40" stroke="#67e8f9" stroke-width="1.3"/>
+  </g>
+  <g opacity=".34" transform="translate(5 1) scale(.92)" filter="url(#soft)">
+    <path d="M64 20 108 44 64 68 20 44Z" stroke="#22d3ee" stroke-width="1.5"/>
+    <path d="M20 44v40l44 24 44-24V44M64 68v40" stroke="#2dd4bf" stroke-width="1.4"/>
+  </g>
+
+  <!-- core cube faces -->
+  <path d="M64 22 105 44.5 64 67 23 44.5Z" fill="url(#faceA)"/>
+  <path d="M23 44.5v37L64 104V67Z" fill="url(#faceB)"/>
+  <path d="M105 44.5v37L64 104V67Z" fill="#050d1b" fill-opacity=".45"/>
+
+  <!-- core edges -->
+  <g stroke="url(#edge)" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M64 22 105 44.5 64 67 23 44.5Z" stroke-width="2.2"/>
+    <path d="M23 44.5v37L64 104l41-22.5v-37" stroke-width="2.2"/>
+    <path d="M64 67v37" stroke-width="1.6" opacity=".8"/>
+  </g>
+
+  <!-- network nodes -->
+  <g fill="#67e8f9" filter="url(#glow)">
+    <circle cx="64" cy="22" r="3"/>
+    <circle cx="105" cy="44.5" r="2.6"/>
+    <circle cx="64" cy="67" r="3.2"/>
+    <circle cx="23" cy="44.5" r="2.6"/>
+    <circle cx="23" cy="81.5" r="2.2"/>
+    <circle cx="64" cy="104" r="3"/>
+    <circle cx="105" cy="81.5" r="2.2"/>
+  </g>
+  <g fill="#a78bfa" opacity=".9">
+    <circle cx="84.5" cy="33.2" r="1.5"/>
+    <circle cx="43.5" cy="55.7" r="1.5"/>
+    <circle cx="84.5" cy="92.8" r="1.4"/>
+  </g>
+
+  <!-- center spark -->
+  <circle cx="64" cy="67" r="9" fill="#22d3ee" opacity=".1"/>
+  <circle cx="64" cy="67" r="1.6" fill="#e9f5ff"/>
+</svg>

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}数据映射 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-mapping{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">MAPPING STUDIO · 语义映射</p>
+    <h1 class="page-title">把表变成<span class="grad-text">三元组</span></h1>
+    <p class="page-sub">表 → 类，列 → 属性，外键 → 对象属性。生成映射后预览 RDF，并物化到查询图。</p>
+  </div>
+  <div class="page-head__actions">
+    <form method="get" action="/mappings" class="head-filter">
+      <select id="mapping-ontology-filter" name="ontology_id" class="filter-select" aria-label="按本体模型筛选" onchange="this.form.submit()">
+        <option value="">全部本体</option>
+        {% for o in ontologies %}
+        <option value="{{ o.id }}" {% if o.id == ontology_filter %}selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="btn btn--ghost btn--sm" type="submit">筛选</button></noscript>
+    </form>
+    <button class="btn btn--primary" id="new-mapping">＋ 新建映射</button>
+  </div>
+</div>
+
+<div class="mapping-layout">
+  <aside class="mapping-side panel">
+    <div class="panel__head panel__head--tight">
+      <div><p class="panel__eyebrow">MAPPINGS</p><h2 class="panel__title">映射清单</h2></div>
+      <span class="pill"><b>{{ mappings|length }}</b></span>
+    </div>
+    <div class="mapping-list" id="mapping-list">
+      {% for item in mappings %}
+      <button class="mapping-item {% if current and item.id == current.id %}is-active{% endif %}" data-id="{{ item.id }}">
+        <span class="mapping-item__table">{{ item.table_name }}</span>
+        <span class="mapping-item__arrow">→</span>
+        <span class="mapping-item__class">{{ item.class_label if item.class_label else item.class_iri.split('#')[-1] }}</span>
+        <small>{{ item.ontology_name }} · {{ item.config.properties|length }} 个属性</small>
+      </button>
+      {% else %}
+      <div class="empty empty--sm">还没有映射。</div>
+      {% endfor %}
+    </div>
+    <div class="mapping-side__foot">
+      <div class="meta-row"><span>数据表</span><b>{{ tables|length }}</b></div>
+      <div class="meta-row"><span>数据行</span><b>{{ tables|sum(attribute='rows') }}</b></div>
+      <p class="hint">映射保存后，图谱与 SPARQL 会自动包含物化数据。</p>
+    </div>
+  </aside>
+
+  <section class="mapping-main panel" id="mapping-editor">
+    <div class="editor-empty" id="editor-empty">
+      <span class="empty__icon">⇄</span>
+      <h2>选择或新建一条映射</h2>
+      <p>先选择本体与数据表，点击「自动建议」生成初稿，再按需调整。</p>
+    </div>
+
+    <form class="mapping-form" id="mapping-form" hidden>
+      <header class="mapping-head">
+        <div>
+          <p class="panel__eyebrow" id="editor-eyebrow">MAPPING</p>
+          <h2 id="editor-title">新建映射</h2>
+        </div>
+        <div class="mapping-head__actions">
+          <span class="tag tag--violet" id="editor-state">未保存</span>
+          <button type="button" class="btn btn--ghost btn--sm" id="delete-mapping" hidden>删除</button>
+        </div>
+      </header>
+
+      <div class="form-grid form-grid--4">
+        <label class="field"><span>目标本体</span><select id="f-ontology">{% for o in ontologies %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>数据表</span><select id="f-table">{% for t in tables %}<option value="{{ t.name }}">{{ t.name }}（{{ t.rows }} 行 · {{ t.database_name or t.database }}）</option>{% endfor %}</select></label>
+        <label class="field field--wide"><span>目标类 IRI</span><input id="f-class" type="text" placeholder="https://...#Equipment"></label>
+        <label class="field"><span>映射名称</span><input id="f-name" type="text" placeholder="设备"></label>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn" id="suggest-mapping">自动建议</button>
+        <button type="button" class="btn btn--ghost" id="preview-mapping">预览 RDF</button>
+        <button type="submit" class="btn btn--primary">保存映射</button>
+        <button type="button" class="btn btn--ghost" id="materialize-mapping" hidden>物化并保存 TTL</button>
+        <span class="form-status" id="form-status"></span>
+      </div>
+
+      <div class="form-grid form-grid--4">
+        <label class="field"><span>主键列</span><input id="f-id-col" type="text" placeholder="id"></label>
+        <label class="field"><span>标签列</span><input id="f-label-col" type="text" placeholder="name"></label>
+        <label class="field"><span>类型列（可选）</span><input id="f-class-col" type="text" placeholder="type"></label>
+        <label class="field field--wide"><span>主语模板</span><input id="f-subject" type="text" placeholder="https://phantom.example/data/equipment/{id}"></label>
+      </div>
+
+      <div class="mapping-section">
+        <div class="mapping-section__head">
+          <h3>属性映射</h3>
+          <button type="button" class="btn btn--ghost btn--sm" id="add-property">＋ 添加一行</button>
+        </div>
+        <div class="prop-table" id="prop-table">
+          <div class="prop-row prop-row--head">
+            <span>列</span><span>本体属性 IRI</span><span>类型</span><span>数据类型 / 对象模板</span><span></span>
+          </div>
+          <div class="prop-rows" id="prop-rows"></div>
+        </div>
+        <div class="unmapped" id="unmapped"></div>
+      </div>
+
+      <div class="mapping-section">
+        <div class="mapping-section__head"><h3>类型映射（class_map）</h3><span class="hint">当表中某一列的值决定具体子类时使用，例如 transformer → po:Transformer</span></div>
+        <div class="form-grid form-grid--2">
+          <label class="field"><span>列名</span><input id="f-class-column" type="text" placeholder="type"></label>
+          <label class="field"><span>映射 JSON</span><textarea id="f-class-map" rows="3" placeholder='{"transformer":"https://...#Transformer"}'></textarea></label>
+        </div>
+      </div>
+    </form>
+
+    <div class="preview-panel" id="preview-panel" hidden>
+      <div class="mapping-section__head"><h3>RDF 预览</h3><button type="button" class="link-mini" id="close-preview">收起</button></div>
+      <div class="preview-stats" id="preview-stats"></div>
+      <pre class="code-block" id="preview-code"></pre>
+    </div>
+  </section>
+</div>
+
+<script id="mapping-bootstrap" type="application/json">
+{{ {
+  "mappings": mappings,
+  "current": current,
+  "ontologies": ontologies,
+  "tables": tables,
+  "ontology_filter": ontology_filter
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/mappings.js') }}" defer></script>
+{% endblock %}

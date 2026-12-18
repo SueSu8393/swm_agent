@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}多源事实 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-sources{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">MULTI-SOURCE FACTS · 网页 / API / SQLite</p>
+    <h1 class="page-title">多源<span class="grad-text">事实接入</span></h1>
+    <p class="page-sub">
+      本体不仅可以映射 SQLite：同一套映射规则也能消费网页表格与 JSON API。
+      同步后事实进入本体合并图，供 SPARQL、规则工坊与智能体共同使用。
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <form method="get" action="/sources" class="head-filter">
+      <select id="source-ontology-filter" name="ontology_id" class="filter-select" aria-label="按本体模型筛选" onchange="this.form.submit()">
+        <option value="">全部本体</option>
+        {% for item in ontologies %}
+        <option value="{{ item.id }}" {% if item.id == ontology_filter %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="btn btn--ghost btn--sm" type="submit">筛选</button></noscript>
+    </form>
+    <button class="btn btn--primary" id="new-source">＋ 新建数据源</button>
+  </div>
+</div>
+
+<section class="kpi-row source-kpis">
+  <article class="kpi"><span class="kpi__label">数据源</span><strong class="kpi__value" id="kpi-total">{{ source_counts.total }}</strong><span class="kpi__note">Web / API / SQLite</span></article>
+  <article class="kpi"><span class="kpi__label">网页源</span><strong class="kpi__value" id="kpi-web">{{ source_counts.web }}</strong><span class="kpi__note">HTML 表格解析</span></article>
+  <article class="kpi"><span class="kpi__label">API 源</span><strong class="kpi__value" id="kpi-api">{{ source_counts.api }}</strong><span class="kpi__note">JSON / JSONPath</span></article>
+  <article class="kpi"><span class="kpi__label">缓存事实</span><strong class="kpi__value" id="kpi-records">{{ source_counts.records }}</strong><span class="kpi__note">已映射记录数</span></article>
+</section>
+
+<div class="source-layout">
+  <aside class="source-side panel">
+    <div class="panel__head panel__head--tight">
+      <div><p class="panel__eyebrow">SOURCE CATALOG</p><h2 class="panel__title">数据源目录</h2></div>
+      <span class="pill"><b>{{ sources|length }}</b></span>
+    </div>
+    <div class="rule-toolbar">
+      <label class="search-box"><span>⌕</span><input id="source-search" type="search" placeholder="搜索名称 / URL"></label>
+      <select id="source-kind-filter" class="mini-select">
+        <option value="">全部类型</option>
+        <option value="web">网页</option>
+        <option value="api">API</option>
+      </select>
+    </div>
+    <div class="source-list" id="source-list">
+      {% for item in sources %}
+      <button class="source-item {% if loop.first %}is-active{% endif %}" data-id="{{ item.id }}" data-kind="{{ item.kind }}">
+        <span class="source-item__kind source-item__kind--{{ item.kind }}">{{ 'WEB' if item.kind == 'web' else 'API' }}</span>
+        <span class="source-item__body">
+          <strong>{{ item.name }}</strong>
+          <small>{{ item.ontology_name }} · {{ item.last_count }} 条 · {{ item.last_triples }} 三元组</small>
+        </span>
+        <span class="source-item__state">{{ 'READY' if item.status == 'ready' else item.status|upper }}</span>
+      </button>
+      {% else %}
+      <div class="empty empty--sm">还没有数据源。</div>
+      {% endfor %}
+    </div>
+    <div class="source-side__foot">
+      <p class="hint">网页/API 同步结果会缓存到 SQLite，并进入本体合并图；离线也能查看最近事实。</p>
+    </div>
+  </aside>
+
+  <section class="source-main panel">
+    <div class="editor-empty" id="source-empty">
+      <span class="empty__icon">⇄</span>
+      <h2>选择或新建一个数据源</h2>
+      <p>网页解析第 N 张表格；API 按 JSONPath 取记录数组；映射规则与 SQLite 映射同构。</p>
+    </div>
+
+    <form class="source-form" id="source-form" hidden>
+      <header class="mapping-head">
+        <div>
+          <p class="panel__eyebrow" id="source-eyebrow">SOURCE</p>
+          <h2 id="source-title">新建数据源</h2>
+        </div>
+        <div class="mapping-head__actions">
+          <span class="tag tag--violet" id="source-state">未保存</span>
+          <button type="button" class="btn btn--ghost btn--sm" id="delete-source" hidden>删除</button>
+        </div>
+      </header>
+
+      <div class="form-grid form-grid--4">
+        <label class="field"><span>数据源名称</span><input id="s-name" type="text" placeholder="停电公告网页"></label>
+        <label class="field"><span>目标本体</span><select id="s-ontology">{% for item in ontologies %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>类型</span><select id="s-kind"><option value="web">网页 Web</option><option value="api">API</option></select></label>
+        <label class="field"><span>启用</span><select id="s-enabled"><option value="1">启用</option><option value="0">停用</option></select></label>
+        <label class="field field--wide"><span>URL（支持站内 / 路径）</span><input id="s-url" type="text" placeholder="/mock/web/power-outages"></label>
+        <label class="field"><span>HTTP 方法</span><select id="s-method"><option value="GET">GET</option><option value="POST">POST</option></select></label>
+      </div>
+
+      <div class="source-config-grid">
+        <label class="field">
+          <span>抓取配置 config（JSON）</span>
+          <textarea id="s-config" class="rule-json" rows="6" spellcheck="false"></textarea>
+          <small>网页：<code>{"table_index":0}</code>；API：<code>{"json_path":"items"}</code>，可选 headers/query/body。</small>
+        </label>
+        <label class="field">
+          <span>映射配置 mapping（JSON）</span>
+          <textarea id="s-mapping" class="rule-json" rows="10" spellcheck="false"></textarea>
+          <small>至少包含 <code>class_iri</code>、<code>id_column</code>、<code>subject_template</code>、<code>properties</code>。</small>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">保存数据源</button>
+        <button type="button" class="btn" id="preview-source">抓取预览</button>
+        <button type="button" class="btn btn--ghost" id="sync-source">同步并映射</button>
+        <a class="link-mini" id="open-source" target="_blank" rel="noopener">打开样例 →</a>
+        <span class="form-status" id="source-status"></span>
+      </div>
+
+      <div class="source-result" id="source-result" hidden>
+        <div class="mapping-section__head">
+          <h3>抓取结果</h3>
+          <span class="hint" id="source-result-meta"></span>
+        </div>
+        <div id="source-result-body"></div>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script id="sources-bootstrap" type="application/json">
+{{ {
+  "sources": sources,
+  "ontologies": ontologies,
+  "counts": source_counts,
+  "ontology_filter": ontology_filter
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/sources.js') }}" defer></script>
+{% endblock %}

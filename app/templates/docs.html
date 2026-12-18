@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{% if current %}{{ current.title }} · {% endif %}文档 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-docs{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">DOCUMENTATION · 知识库</p>
+    <h1 class="page-title">{% if current %}{{ current.title }}{% else %}文档<span class="grad-text">中心</span>{% endif %}</h1>
+    <p class="page-sub">{% if current %}{{ current.desc }}{% else %}架构、本体接入、使用样例、API 与部署说明。所有文档与代码同仓库，随实现一起演进。{% endif %}</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/README.md" target="_blank" rel="noopener">README</a>
+    <a class="btn btn--ghost" href="/api/docs" target="_blank" rel="noopener">API 文档</a>
+  </div>
+</div>
+
+<div class="docs-layout">
+  <aside class="docs-side panel">
+    <div class="panel__head panel__head--tight">
+      <div><p class="panel__eyebrow">CONTENTS</p><h2 class="panel__title">文档目录</h2></div>
+    </div>
+    <nav class="docs-nav">
+      <a class="docs-nav__item {% if not current %}is-active{% endif %}" href="/docs">
+        <span>文档中心</span><small>OVERVIEW</small>
+      </a>
+      {% for item in doc_index %}
+      <a class="docs-nav__item {% if current and current.slug == item.slug %}is-active{% endif %} {% if not item.exists %}is-disabled{% endif %}" href="/docs/{{ item.slug }}">
+        <span>{{ item.title }}</span><small>{{ item.slug|upper }}</small>
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="docs-side__foot">
+      <p class="hint">文档文件位于 <code>docs/</code>，修改后刷新页面即可。</p>
+    </div>
+  </aside>
+
+  <section class="docs-main panel">
+    {% if current %}
+    <article class="doc-content">{{ content|safe }}</article>
+    {% else %}
+    <div class="docs-cards">
+      {% for item in doc_index %}
+      <a class="docs-card {% if not item.exists %}is-disabled{% endif %}" href="/docs/{{ item.slug }}">
+        <span class="docs-card__no">{{ "%02d"|format(loop.index) }}</span>
+        <div><h3>{{ item.title }}</h3><p>{{ item.desc }}</p></div>
+        <span class="docs-card__arrow">→</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="settings-note" style="margin:20px 22px">
+      <h3>推荐阅读顺序</h3>
+      <p>先读「架构设计」理解五层链路，再读「本体接入与上下文设计」掌握挂载与选择机制，最后按「使用样例」跑通一次完整分析。</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}智能体 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-chat{% endblock %}
+
+{% block main %}
+<div class="chat-shell" id="chat-shell">
+  <aside class="chat-side panel">
+    <div class="panel__head panel__head--tight">
+      <div>
+        <p class="panel__eyebrow">SESSIONS</p>
+        <h2 class="panel__title">对话</h2>
+      </div>
+      <button class="icon-btn" id="new-session" title="新建会话" aria-label="新建会话">＋</button>
+    </div>
+    <div class="session-list" id="session-list">
+      {% for item in sessions %}
+      <div class="session-row" data-id="{{ item.id }}">
+        <a class="session-item {% if current and item.id == current.id %}is-active{% endif %}" href="/chat/{{ item.id }}" data-id="{{ item.id }}">
+          <span class="session-item__title">{{ item.title }}</span>
+          <span class="session-item__meta">{{ item.message_count }} 条 · {{ item.updated_at[5:16] }}</span>
+        </a>
+        <button class="session-row__delete" type="button" data-id="{{ item.id }}" title="删除对话" aria-label="删除对话：{{ item.title }}">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>
+          </svg>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="chat-side__foot">
+      <p class="eyebrow">MODEL</p>
+      <div class="model-line">
+        <span class="status-dot {% if llm.configured %}is-on{% else %}is-off{% endif %}"></span>
+        <span>{% if llm.configured %}{{ llm.provider_label }} · {{ llm.model }}{% else %}离线演示模式{% endif %}</span>
+      </div>
+      <a class="btn btn--ghost btn--sm btn--block" href="/settings">模型设置</a>
+    </div>
+  </aside>
+
+  <section class="chat-main panel">
+    <header class="chat-head">
+      <div class="chat-head__title">
+        <p class="panel__eyebrow">ONTOLOGY-AWARE AGENT</p>
+        <h1 id="chat-title">{{ current.title if current else '新的本体对话' }}</h1>
+        <p class="chat-head__sub" id="chat-sub">
+          {% if current %}挂载 {{ current.ontology_ids|length }} 个本体 · {{ current.context_mode }} 上下文 · {{ current.analysis_mode }}{% endif %}
+        </p>
+      </div>
+      <div class="chat-head__actions">
+        <button class="btn btn--ghost btn--sm" id="toggle-config">本体编排</button>
+        <button class="btn btn--ghost btn--sm" id="clear-chat">清空</button>
+      </div>
+    </header>
+
+    <div class="chat-messages" id="messages" aria-live="polite"></div>
+
+    <div class="chat-composer">
+      <div class="composer-tools">
+        <label class="composer-select">
+          <span>模板</span>
+          <select id="analysis-mode">
+            {% for mode in modes %}
+            <option value="{{ mode.id }}" {% if current and current.analysis_mode == mode.id %}selected{% endif %}>{{ mode.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="composer-select">
+          <span>上下文</span>
+          <select id="context-mode">
+            <option value="auto" {% if current and current.context_mode == 'auto' %}selected{% endif %}>自动选择</option>
+            <option value="pinned" {% if current and current.context_mode == 'pinned' %}selected{% endif %}>固定焦点</option>
+            <option value="strict" {% if current and current.context_mode == 'strict' %}selected{% endif %}>严格限定</option>
+            <option value="off" {% if current and current.context_mode == 'off' %}selected{% endif %}>关闭注入</option>
+          </select>
+        </label>
+        <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+      </div>
+      <div class="composer-box">
+        <textarea id="message-input" rows="2" placeholder="问一个需要本体与数据共同回答的问题，例如：哪些变压器存在过载风险？"></textarea>
+        <button class="btn btn--primary" id="send-message">发送 <span class="btn__arrow">→</span></button>
+      </div>
+      <div class="composer-prompts" id="composer-prompts">
+        {% for q in sample_questions %}
+        <button class="chip chip--button" data-prompt="{{ q }}">{{ q }}</button>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <aside class="chat-context panel" id="context-panel">
+    <div class="panel__head panel__head--tight">
+      <div>
+        <p class="panel__eyebrow">ONTOLOGY CONTEXT</p>
+        <h2 class="panel__title">本体编排</h2>
+      </div>
+      <button class="icon-btn" id="close-config" title="收起" aria-label="收起">×</button>
+    </div>
+
+    <div class="context-section">
+      <div class="context-section__head">
+        <span>挂载本体</span>
+        <span class="context-section__meta" id="mount-count">{{ current.ontology_ids|length if current else 0 }}/{{ ontologies|length }}</span>
+      </div>
+      <div class="mount-list" id="mount-list">
+        {% for item in ontologies %}
+        <label class="mount-item">
+          <input type="checkbox" value="{{ item.id }}" {% if current and item.id in current.ontology_ids %}checked{% endif %}>
+          <span class="mount-item__body">
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.triple_count }} 三元组 · {{ item.class_count }} 类</small>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="context-section">
+      <div class="context-section__head"><span>焦点概念</span><a href="/ontologies" class="link-mini">浏览图谱 →</a></div>
+      <div class="focus-chips" id="focus-chips">
+        {% for iri in current.focus_json %}<span class="chip chip--focus" data-iri="{{ iri }}">{{ iri.split('#')[-1] }} <button class="chip__x" aria-label="移除">×</button></span>{% endfor %}
+        <span class="focus-empty">自动选择，或从图谱中固定概念</span>
+      </div>
+    </div>
+
+    <div class="context-section">
+      <div class="context-section__head">
+        <span>上下文预览</span>
+        <button class="link-mini" id="preview-context">刷新预览</button>
+      </div>
+      <div class="context-meter">
+        <div class="context-meter__bar"><span id="context-meter-fill" style="width:0%"></span></div>
+        <span class="context-meter__text" id="context-meter-text">等待构建</span>
+      </div>
+      <pre class="context-pre" id="context-text">发送问题后，这里显示注入模型的本体上下文。</pre>
+    </div>
+
+    <div class="context-section context-section--trace">
+      <div class="context-section__head"><span>工具轨迹</span><span class="context-section__meta" id="trace-count">0</span></div>
+      <div class="trace-list" id="trace-list">
+        <p class="empty empty--sm">Agent 调用工具后显示在这里。</p>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script id="chat-bootstrap" type="application/json">
+{{ {
+  "session": current,
+  "messages": messages,
+  "ontologies": ontologies,
+  "modes": modes,
+  "budget": budget,
+  "llm": llm
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/chat.js') }}?v={{ asset_version }}" defer></script>
+{% endblock %}

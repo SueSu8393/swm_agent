@@ -1,0 +1,268 @@
+{# 风险成熟度卡片组件：首页与详情共用，确保字段、标签与版本语义一致。 #}
+
+{% macro cred_badge(value) -%}
+<span class="rk-cred rk-cred--{% if value == '高' %}high{% elif value == '中' %}mid{% else %}low{% endif %}">{{ value }}可信</span>
+{%- endmacro %}
+
+{% macro review_notice(obj) -%}
+{% if obj and obj.needs_review and obj.status == 'active' %}
+<div class="rk-review-notice" role="status"><span class="rk-review-notice__pulse"></span><b>结论已更新，请复核</b><span>version {{ obj.version }} · 请以最新版本为准</span></div>
+{% endif %}
+{%- endmacro %}
+
+{% macro invalid_banner(obj) -%}
+{% if obj and obj.status == 'invalid' %}
+<div class="rk-invalid-banner" role="alert"><b>已失效</b><span>{{ obj.invalid_reason }}</span></div>
+{% endif %}
+{%- endmacro %}
+
+{% macro prediction_card(wf) -%}
+{% set p = wf.prediction %}
+<article class="rk-pred-card" data-stage="predict" data-enterprise="{{ wf.enterprise_id }}">
+  <header class="rk-pred-card__head">
+    <div>
+      <div class="rk-pred-card__eyebrow"><span class="rk-code-pill rk-code-pill--predict">预测结论</span><span class="rk-not-grade">非风险等级</span></div>
+      <h3><a href="/risk/enterprises/{{ wf.enterprise_id }}">{{ wf.enterprise_name }}</a></h3>
+      <p>{{ wf.enterprise_id }} · {{ wf.industry_track }} · {{ wf.loan_stage }}</p>
+    </div>
+    <a class="rk-card-link" href="/risk/enterprises/{{ wf.enterprise_id }}#predict" aria-label="查看{{ wf.enterprise_name }}的预测依据">查看依据 <span>→</span></a>
+  </header>
+  <div class="rk-pred-list">
+    {% for item in p['items'] %}
+    <div class="rk-pred-row">
+      <div class="rk-pred-row__top"><code>{{ item.code }}</code><strong>{{ item.name }}</strong><span class="rk-pred-row__score">{{ item.score_text }}</span></div>
+      <div class="rk-pred-row__verdict">{{ item.label }}</div>
+      <div class="rk-pred-row__meter" aria-hidden="true"><i style="--rk-score: {{ item.score }}%"></i></div>
+      {% if item.basis %}<p class="rk-pred-row__basis">{{ item.basis[0] }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <footer class="rk-pred-card__foot"><span>预测更新于 {{ p.updated_at }}</span><span>{{ p.disclaimer }}</span></footer>
+</article>
+{%- endmacro %}
+
+{% macro alert_card(alert) -%}
+{% set invalid = alert.status == 'invalid' %}
+<article class="rk-alert-card rk-alert-card--{% if alert.risk_level == '高' %}high{% else %}medium{% endif %}{% if invalid %} is-invalid{% endif %}" data-alert-id="{{ alert.alert_id }}" data-version="{{ alert.version }}">
+  {% if invalid %}<div class="rk-alert-card__stamp" aria-hidden="true">告警失效</div>{% endif %}
+  <header class="rk-alert-card__head">
+    <div class="rk-alert-card__kind"><span class="rk-alert-pulse"></span><span>A02 · 告警卡片</span></div>
+    <div class="rk-alert-card__meta">
+      {% if invalid %}<span class="rk-status-tag rk-status-tag--invalid">告警失效</span>{% else %}<span class="rk-status-tag rk-status-tag--active">有效告警</span>{% endif %}
+      <span class="rk-version-badge">version {{ alert.version }}</span>
+    </div>
+  </header>
+  {{ review_notice(alert) }}
+  {% if invalid %}
+  <div class="rk-invalid-banner" role="alert"><b>告警失效</b><span>{{ alert.invalid_reason }}</span></div>
+  <div class="rk-alert-card__invalid-time">失效时间 {{ alert.invalidated_at[:16].replace('T', ' ') }} · 原评估与研判报告同步标失效</div>
+  {% endif %}
+  <div class="rk-alert-card__hero">
+    <div>
+      <span class="rk-risk-label">风险等级</span>
+      <span class="rk-risk-badge rk-risk-badge--{% if alert.risk_level == '高' %}high{% else %}medium{% endif %}"><i></i>{{ alert.risk_label }}</span>
+    </div>
+    <p class="rk-alert-card__line">{{ alert.one_line_conclusion }}</p>
+  </div>
+  <dl class="rk-alert-fields">
+    <div><dt>告警ID</dt><dd><code>{{ alert.alert_id }}</code></dd></div>
+    <div><dt>企业名称</dt><dd>{{ alert.enterprise_name }}</dd></div>
+    <div><dt>企业ID</dt><dd><code>{{ alert.enterprise_id }}</code></dd></div>
+    <div><dt>风险等级</dt><dd>{{ alert.risk_label }} <small>（{{ alert.risk_level }}）</small></dd></div>
+    <div class="rk-alert-fields__wide"><dt>一句话结论</dt><dd>{{ alert.one_line_conclusion }}</dd></div>
+    <div class="rk-alert-fields__wide"><dt>事实来源标签</dt><dd class="rk-alert-tags">{% for tag in alert.source_tags_list or [alert.source_tags] %}<span>{{ tag }}</span>{% endfor %}</dd></div>
+    <div><dt>生成时间</dt><dd><time>{{ alert.generated_at }}</time></dd></div>
+    <div><dt>详情入口</dt><dd><a class="rk-alert-detail" href="{{ alert.detail_url }}">{{ alert.detail_label }} <span>→</span></a></dd></div>
+  </dl>
+  <footer class="rk-alert-card__foot">
+    <span class="rk-alert-card__id">ALERT ID · {{ alert.alert_id }}</span>
+    <span>本结果为情报辅助研判，不替代人工风控审批</span>
+  </footer>
+</article>
+{%- endmacro %}
+
+{% macro w01_card(w) -%}
+<article class="rk-warning-card rk-warning-card--{% if w.level == '关注' %}focus{% else %}hint{% endif %}" data-stage="warn" data-w01="{{ w.id }}">
+  <header class="rk-warning-card__head">
+    <div class="rk-warning-card__kind"><span class="rk-code-pill rk-code-pill--warn">W01</span><span>弱信号识别与标注</span></div>
+    <div class="rk-warning-card__badges">
+      <span class="rk-level-badge rk-level-badge--{{ 'focus' if w.level == '关注' else 'hint' }}">预警级别 · {{ w.level }}</span>
+      <span class="rk-manual-badge"><i></i>待人工核实</span>
+    </div>
+  </header>
+  <h4>{{ w.title }}</h4>
+  <p class="rk-warning-card__desc">{{ w.description }}</p>
+  <p class="rk-warning-card__meaning">{{ w.level_meaning }}</p>
+  <div class="rk-warning-card__meta">
+    <span><small>来源</small>{{ w.source }}</span>
+    <span><small>时点</small>{{ w.occurred_at }}</span>
+    <span><small>可信度</small>{{ w.credibility }}</span>
+  </div>
+  <footer class="rk-warning-card__foot">
+    <span>仅代表{{ w.level }}，不是风险等级</span>
+    <a href="/risk/enterprises/{{ w.enterprise_id }}#warn">{{ w.enterprise_name }} · 查看核查详情 <span>→</span></a>
+  </footer>
+</article>
+{%- endmacro %}
+
+{% macro w02_card(group, can_feedback=false) -%}
+<article class="rk-task-card" data-stage="warn" data-w02="{{ group.enterprise_id }}">
+  <header class="rk-task-card__head">
+    <div class="rk-warning-card__kind"><span class="rk-code-pill rk-code-pill--warn">W02</span><span>核查推动与结果回流</span></div>
+    <div class="rk-task-card__meta"><span class="rk-task-card__ent"><a href="/risk/enterprises/{{ group.enterprise_id }}#warn">{{ group.enterprise_name }}</a></span><span class="rk-task-count">共 {{ group.task_count }} 项 · 待回流 {{ group.pending_count }} 项</span></div>
+  </header>
+  <div class="rk-task-list">
+    {% for task in group.tasks %}
+    <section class="rk-task{% if task.overlay_kind is defined %} rk-task--returned{% endif %}">
+      <div class="rk-task__top">
+        <div class="rk-task__title"><span class="rk-task__status rk-task__status--{% if task.status == '已回流' %}done{% elif task.status == '核查中' %}checking{% else %}pending{% endif %}">{{ task.status }}</span><h4>{{ task.title }}</h4></div>
+        <span class="rk-task__id">{{ task.id }}</span>
+      </div>
+      <p class="rk-task__desc">{{ task.description }}</p>
+      {% if task.check_items %}
+      <ul class="rk-task__checks">
+        {% for check in task.check_items %}<li>{{ check }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      <div class="rk-task__return">
+        <span class="rk-task__return-label">回流事实</span>
+        {% if task.returned_facts %}
+          {% for fact in task.returned_facts %}
+          <div class="rk-returned-fact">
+            <p>{{ fact.description }}</p>
+            <div><span>{{ fact.source }}</span><span>{{ fact.occurred_at }}</span>{{ cred_badge(fact.credibility) }}<span class="rk-returned-fact__time">回流于 {{ fact.returned_at }}</span></div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="rk-task__waiting">尚无回流事实，等待客户经理线下核实并登记。</p>
+        {% endif %}
+      </div>
+      {% if can_feedback %}
+      <div class="rk-task__actions">
+        <button type="button" class="rk-btn rk-btn--mini rk-btn--feedback" data-feedback-open data-task-id="{{ task.id }}" data-enterprise-id="{{ group.enterprise_id }}" data-enterprise-name="{{ group.enterprise_name }}" data-task-title="{{ task.title }}" data-task-status="{{ task.status }}">登记回流事实 <span>→</span></button>
+        <small>可模拟：新增弱信号 / 新增强事实 / 核实备用方案落地</small>
+      </div>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% if group.task_count > group.tasks|length %}<a class="rk-task-card__all" href="/risk/enterprises/{{ group.enterprise_id }}#warn">查看全部 {{ group.task_count }} 项核查任务与回流事实 →</a>{% endif %}
+</article>
+{%- endmacro %}
+
+{% macro assessment_card(wf) -%}
+{% set a = wf.assessment %}{% set s = a.s01 %}
+<article class="rk-assess-card{% if a.status == 'invalid' %} is-invalid{% endif %}" data-stage="assess" data-enterprise="{{ wf.enterprise_id }}" data-version="{{ a.version }}">
+  <header class="rk-assess-card__head">
+    <div>
+      <div class="rk-assess-card__eyebrow"><span class="rk-code-pill rk-code-pill--assess">S01–S04 · 评估</span><span class="rk-version-badge">version {{ a.version }}</span>{% if a.status == 'invalid' %}<span class="rk-status-tag rk-status-tag--invalid">已失效</span>{% endif %}</div>
+      <h3><a href="/risk/enterprises/{{ wf.enterprise_id }}#assess">{{ wf.enterprise_name }}</a></h3>
+      <p>{{ wf.enterprise_id }} · {{ wf.industry_track }} · 告警 {{ wf.alert_id }}</p>
+    </div>
+    <a class="rk-card-link" href="/risk/enterprises/{{ wf.enterprise_id }}#assess">评估详情 <span>→</span></a>
+  </header>
+  {{ review_notice(a) }}
+  {{ invalid_banner(a) }}
+  <section class="rk-summary-block">
+    <header><span class="rk-subcode">S01</span><h4>交叉核验与冲突处置</h4><span class="rk-verdict rk-verdict--{{ s.kind }}">{{ s.label }}</span></header>
+    <p class="rk-summary-block__lead">{{ s.summary }}</p>
+    {% if s.points|length > 1 %}
+    <ul class="rk-point-list">{% for point in s.points %}{% if not loop.first or point != s.summary %}<li>{{ point }}</li>{% endif %}{% endfor %}</ul>
+    {% endif %}
+  </section>
+  <section class="rk-summary-block">
+    <header><span class="rk-subcode">S02</span><h4>风险传导链路组装</h4><span class="rk-subhint">固定六环节</span></header>
+    <ol class="rk-chain">
+      {% for step in a.s02.steps %}
+      <li class="rk-chain__step{% if a.s02.breakpoint.at == step.index %} is-marked rk-chain__step--{{ a.s02.breakpoint.status }}{% endif %}"><span class="rk-chain__no">{{ '%02d'|format(step.index) }}</span><span class="rk-chain__text">{{ step.text }}</span></li>
+      {% endfor %}
+    </ol>
+    <div class="rk-breakpoint rk-breakpoint--{{ a.s02.breakpoint.status }}">
+      <span class="rk-breakpoint__icon">{% if a.s02.breakpoint.status == 'none' %}✓{% elif a.s02.breakpoint.status == 'pending' %}?{% else %}×{% endif %}</span>
+      <div><b>{{ a.s02.breakpoint.label }}</b><p>{{ a.s02.breakpoint.detail }}</p></div>
+    </div>
+  </section>
+  <section class="rk-summary-block">
+    <header><span class="rk-subcode">S03</span><h4>潜在影响评估</h4><span class="rk-impact-badge rk-impact-badge--{{ a.s03.tone }}">影响程度 · {{ a.s03.level }}</span></header>
+    <p class="rk-impact-text">{{ a.s03.text }}</p>
+    <div class="rk-scope-chips">{% for item in a.s03.scope %}<span>{{ item }}</span>{% endfor %}</div>
+  </section>
+  <section class="rk-summary-block">
+    <header><span class="rk-subcode">S04</span><h4>处置建议生成</h4><span class="rk-subhint">贷前 · 贷中 · 贷后</span></header>
+    <div class="rk-advice-grid">
+      <div class="rk-advice rk-advice--pre"><span class="rk-advice__tag">贷前 <em>PRE-LOAN</em></span><p>{{ a.s04.pre_loan.text }}</p></div>
+      <div class="rk-advice rk-advice--during"><span class="rk-advice__tag">贷中 <em>DURING</em></span><p>{{ a.s04.during_loan.text }}</p></div>
+      <div class="rk-advice rk-advice--post"><span class="rk-advice__tag">贷后 <em>POST-LOAN</em></span><p>{{ a.s04.post_loan.text }}</p></div>
+    </div>
+    <p class="rk-advice__extra"><b>要求补充报送</b>{{ a.s04.submit }}</p>
+    <p class="rk-advice__extra"><b>后续监测重点</b>{{ a.s04.monitor }}</p>
+  </section>
+  <footer class="rk-assess-card__foot"><span>{{ a.s04.note }}</span><a href="/risk/enterprises/{{ wf.enterprise_id }}#assess">查看完整评估 →</a></footer>
+</article>
+{%- endmacro %}
+
+{% macro judgment_card(wf) -%}
+{% set j = wf.judgment %}{% set j01 = j.j01 %}{% set j02 = j.j02 %}
+<article class="rk-judge-card{% if j.status == 'invalid' %} is-invalid{% endif %}" data-stage="judge" data-enterprise="{{ wf.enterprise_id }}" data-version="{{ j.version }}">
+  <header class="rk-judge-card__head">
+    <div>
+      <div class="rk-assess-card__eyebrow"><span class="rk-code-pill rk-code-pill--judge">{{ '失效件' if j.status == 'invalid' else '判定 · DECISION' }}</span><span class="rk-version-badge">version {{ j.version }}</span>{% if j.status == 'invalid' %}<span class="rk-status-tag rk-status-tag--invalid">已失效</span>{% endif %}</div>
+      <h3><a href="/risk/enterprises/{{ wf.enterprise_id }}#judgment">{{ wf.enterprise_name }}</a></h3>
+      <p>{{ wf.enterprise_id }} · {{ wf.alert_id }} · {{ ('报告与告警版本同步失效' if j.status == 'invalid' else '告警、评估、判定共享同一版本') }}</p>
+    </div>
+    <span class="rk-judge-card__stamp">J01 · J02</span>
+  </header>
+  {{ review_notice(j) }}
+  {{ invalid_banner(j) }}
+  <div class="rk-judge-grid">
+    <section class="rk-judge-main">
+      <div class="rk-judge-title"><span class="rk-subcode">J01</span><h4>完整研判报告入口 <small>9 章</small></h4></div>
+      <p class="rk-judge-report-title">{{ j01.report.title }}</p>
+      <p class="rk-judge-report-no">报告编号 <code>{{ j01.report_no }}</code> · 生成时间 {{ j01.report.generated_at }}</p>
+      <ol class="rk-chapters">
+        {% for chapter in j01.chapters %}<li><span>{{ chapter.no }}</span>{{ chapter.title }}</li>{% endfor %}
+      </ol>
+      <a class="rk-btn rk-btn--report" href="{{ j01.report_url }}">{{ '查看失效报告与留痕' if j.status == 'invalid' else '查看完整研判报告' }} <span>→</span></a>
+    </section>
+    <section class="rk-trace">
+      <div class="rk-judge-title"><span class="rk-subcode">J02</span><h4>留存与追溯</h4></div>
+      <span class="rk-trace__label">留存追溯标识 TRACE ID</span>
+      <code class="rk-trace__id">{{ j02.trace_id }}</code>
+      <p>{{ j02.statement }}</p>
+      <dl class="rk-trace__meta"><div><dt>版本</dt><dd>v{{ j02.version }}</dd></div><div><dt>留存时间</dt><dd>{{ j02.retained_at }}</dd></div></dl>
+      <a class="rk-card-link" href="/risk/enterprises/{{ wf.enterprise_id }}#versions">版本留痕与追溯 <span>→</span></a>
+    </section>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro facts_grid(facts, limit=3, interactive_focus=false) -%}
+<div class="rk-facts-grid">
+  {% for grp in facts.groups %}
+  <article class="rk-fact-group rk-fact-group--{{ grp.code|lower }}">
+    <header class="rk-fact-group__head">
+      <div class="rk-fact-group__code"><span>{{ grp.code }}</span><i></i></div>
+      <div><h3>{{ grp.name }}</h3><p>{{ grp.desc }}</p></div>
+      <span class="rk-fact-group__count">{{ grp['items']|length }} 条</span>
+    </header>
+    {% if grp['items'] %}
+    <ul class="rk-fact-list">
+      {% for item in grp['items'][:limit] %}
+      <li class="rk-fact-item">
+        <p class="rk-fact-item__desc">{{ item.description }}</p>
+        <footer class="rk-fact-item__meta">
+          <span class="rk-fact-item__source"><small>来源</small>{{ item.source }}</span>
+          {{ cred_badge(item.credibility) }}
+          {% if item.occurred_at %}<time>{{ item.occurred_at }}</time>{% endif %}
+        </footer>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if grp['items']|length > limit %}<div class="rk-fact-more">另有 {{ grp['items']|length - limit }} 条事实，进入企业详情查看完整清单 →</div>{% endif %}
+    {% else %}
+    <div class="rk-fact-empty"><span>—</span><p>{{ grp.empty_text }}</p></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{%- endmacro %}

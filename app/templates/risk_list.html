@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}企业风险清单 · {{ risk.persona.label }}视角 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-risk-list{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/risk.css') }}?v={{ asset_version }}">{% endblock %}
+{% block main %}
+{% set role = risk.persona %}{% set stage = risk.stage %}
+<div class="rk-app rk-list-app rk-role--{{ 'teal' if risk.role == 'customer_manager' else ('violet' if risk.role == 'risk_reviewer' else 'cyan') }}">
+  <nav class="rk-breadcrumb"><a href="/">风险总览</a><span>/</span><b>企业风险清单</b><span class="rk-breadcrumb__role"><i>{{ role.mark }}</i>{{ role.label }}视角</span></nav>
+  <header class="rk-list-hero">
+    <div><p class="rk-eyebrow">ENTERPRISE RISK REGISTER · 角色范围 {{ role.scope_note }}</p><h1>{{ role.label }} · 风险监测企业清单</h1><p>{{ role.summary }}</p><div class="rk-hero__tags"><span class="rk-role-tag"><i></i>{{ role.scope_note }}</span><span class="rk-focus-tag">{{ risk.all_total }} 家可见企业</span><span class="rk-focus-tag">当前筛选 {{ risk.total }} 家</span></div></div>
+    <div class="rk-list-hero__actions"><a class="rk-btn rk-btn--primary" href="/">← 返回风险总览</a></div>
+  </header>
+  <nav class="rk-filter-tabs" aria-label="阶段筛选">
+    <a href="/risk/enterprises" class="{% if not stage %}is-active{% endif %}">全部企业 <b>{{ risk.all_total }}</b></a>
+    {% for item in [('predict','预测结论','P01–P04'),('warn','预警与核查','W01–W02'),('alert','告警卡片','A01–A02'),('assess','评估','S01–S04'),('judge','判定与报告','J01–J02')] %}
+    <a href="/risk/enterprises?stage={{ item[0] }}" class="{% if stage == item[0] %}is-active{% endif %}">{{ item[1] }} <small>{{ item[2] }}</small></a>
+    {% endfor %}
+  </nav>
+  <div class="rk-register">
+    <div class="rk-register__head"><span>企业 / 企业ID</span><span>赛道 · 信贷阶段</span><span>风险成熟度时间轴</span><span>最新告警 / 版本</span><span>查看</span></div>
+    {% for wf in risk['items'] %}
+    <article class="rk-register__row">
+      <div class="rk-register__ent"><a href="/risk/enterprises/{{ wf.enterprise_id }}"><strong>{{ wf.enterprise_name }}</strong><small>{{ wf.enterprise_id }} · {{ wf.case_id }}</small></a></div>
+      <div class="rk-register__trackinfo"><span>{{ wf.industry_track }}</span><small>{{ wf.loan_stage }}</small></div>
+      <div class="rk-register__timeline" aria-label="风险成熟度时间轴">
+        {% for node in wf.timeline %}<span class="rk-register__node rk-register__node--{{ node.tone }}" title="{{ node.label }} · {{ node.status }}"><i>{% if node.tone == 'done' %}✓{% elif node.tone == 'invalid' %}×{% elif node.tone == 'pending' %}!{% elif node.tone == 'active' %}◐{% else %}·{% endif %}</i><small>{{ node.label }}</small><em>{{ node.status }}</em></span>{% endfor %}
+      </div>
+      <div class="rk-register__result">
+        {% if wf.alert_status == 'active' %}<span class="rk-risk-badge rk-risk-badge--{% if wf.alert.risk_level == '高' %}high{% else %}medium{% endif %}"><i></i>{{ wf.alert.risk_label }}</span><small><code>{{ wf.alert.alert_id }}</code> · v{{ wf.alert_version }}</small>{% if wf.needs_review %}<em class="rk-register__review">结论已更新，请复核</em>{% endif %}
+        {% elif wf.alert_status == 'invalid' %}<span class="rk-status-tag rk-status-tag--invalid">告警失效</span><small><code>{{ wf.alert_id }}</code> · v{{ wf.alert_version }}</small><em class="rk-register__review">评估与报告同步失效</em>
+        {% else %}<span class="rk-status-tag rk-status-tag--neutral">未生成告警卡片</span><small>无高 / 中风险告警</small>{% endif %}
+      </div>
+      <div class="rk-register__actions"><a class="rk-btn rk-btn--quiet rk-btn--sm" href="/risk/enterprises/{{ wf.enterprise_id }}">详情 →</a>{% if wf.judgment %}<a class="rk-btn rk-btn--text rk-btn--sm" href="/risk/enterprises/{{ wf.enterprise_id }}/report">研判报告</a>{% endif %}</div>
+    </article>
+    {% else %}<div class="rk-empty">当前筛选条件下暂无企业。</div>{% endfor %}
+  </div>
+  <footer class="rk-home-foot"><div><span class="rk-home-foot__mark">SWM</span><div><strong>角色范围隔离 · 同一口径不同视角</strong><p>客户经理仅见贷前经办企业；风控审查人员见高风险、冲突线索与结论变化件；业务管理人员见全量名单。</p></div></div><p class="rk-disclaimer">本结果为情报辅助研判，不替代人工风控审批。原型阶段全部为模拟数据，严禁用于真实客户与真实授信决策。</p></footer>
+</div>
+{% endblock %}

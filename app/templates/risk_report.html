@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} · {{ report.enterprise_name if report.enterprise_name is defined else workflow.enterprise_name }}{% endblock %}
+{% block body_class %}page-risk-report{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/risk.css') }}?v={{ asset_version }}">{% endblock %}
+{% block main %}
+{% set invalid = report.status == 'invalid' %}
+<div class="rk-app rk-report-app rk-role--{{ role_class }}" data-risk-report data-enterprise-id="{{ workflow.enterprise_id }}">
+  <div class="rk-report-toolbar">
+    <div><a class="rk-btn rk-btn--quiet rk-btn--sm" href="/risk/enterprises/{{ workflow.enterprise_id }}">← 返回企业风险详情</a><span class="rk-report-toolbar__role"><i>{{ persona.mark }}</i>{{ persona.label }}视角</span><span class="rk-report-toolbar__state">当前版本 v{{ report.version }} · {{ '已失效' if invalid else '有效' }}</span></div>
+    <div><button type="button" class="rk-btn rk-btn--quiet rk-btn--sm" data-rk-print>打印 / 导出 PDF</button><button type="button" class="rk-btn rk-btn--quiet rk-btn--sm" data-rk-copy="{{ judgment.j02.trace_id }}">复制追溯标识</button></div>
+  </div>
+
+  {% if invalid %}
+  <div class="rk-report-invalid-banner" role="alert"><span class="rk-report-invalid-banner__stamp">告警失效</span><div><strong>本报告已失效，不可作为风险研判依据。</strong><p>{{ report.invalid_reason or judgment.invalid_reason }}</p><small>失效时间 {{ report.invalidated_at[:16].replace('T', ' ') if report.invalidated_at else judgment.invalidated_at[:16].replace('T', ' ') }} · 原 version {{ report.version }} 快照与失效标记已留存，供追溯复核。</small></div></div>
+  {% endif %}
+
+  <article class="rk-report-sheet" aria-label="完整研判报告">
+    {% if invalid %}<div class="rk-report-watermark" aria-hidden="true">已失效</div>{% endif %}
+    <header class="rk-report-cover" data-chapter="01" data-chapter-label="报告头">
+      <div class="rk-report-cover__brand"><span class="rk-report-cover__logo">SWM</span><div><b>魔方幻影 · 银行科技金融风险监测</b><small>MAGIC CUBE PHANTOM · RISK INTELLIGENCE REPORT</small></div><span class="rk-report-cover__conf">原型模拟 · 内部验证</span></div>
+      <div class="rk-report-cover__rule"></div>
+      <p class="rk-report-cover__eyebrow"><span class="rk-report-cover__chapter-tag">CHAPTER 01 · 报告头 REPORT HEADER</span>科创企业关键技术人员异动风险监测</p>
+      <h1>{{ report.title }}</h1>
+      <p class="rk-report-cover__sub">完整研判报告 · 固定 9 章 · J01 / J02</p>
+      <div class="rk-report-cover__facts">
+        <div><small>报告编号 REPORT NO.</small><strong>{{ report.report_no }}</strong></div>
+        <div><small>生成时间 GENERATED AT</small><strong>{{ report.generated_at }}</strong></div>
+        <div><small>监测任务 TASK</small><strong>{{ report.monitor_task }}</strong></div>
+        <div><small>版本 VERSION</small><strong>v{{ report.version }}</strong></div>
+      </div>
+      <div class="rk-report-cover__target">
+        <div><small>目标企业</small><strong>{{ workflow.enterprise_name }}</strong><span>企业ID · {{ workflow.enterprise_id }}</span></div>
+        <div><small>风险等级 / 定性结论</small><span class="rk-risk-badge rk-risk-badge--{% if report.header.risk_level == '高' %}high{% else %}medium{% endif %}"><i></i>{{ report.header.risk_label }}</span>{% if invalid %}<span class="rk-status-tag rk-status-tag--invalid">告警失效</span>{% endif %}<span class="rk-report-cover__qualitative">定性结论 · {{ report.abstract.qualitative }}{% if invalid %} · 已失效{% endif %}</span></div>
+        <div><small>适用边界</small><strong>{{ report.header.applicable_boundary }}</strong></div>
+      </div>
+      <div class="rk-report-cover__trace"><span>J02 留存追溯标识</span><code>{{ judgment.j02.trace_id }}</code><small>SHA-256 版本指纹 {{ judgment.j02.digest[:16].upper() }} · 留存于 {{ judgment.j02.retained_at[:16].replace('T',' ') }}</small></div>
+    </header>
+
+    <section class="rk-report-part" data-chapter="02">
+      <div class="rk-report-part__num">02</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 02 · EXECUTIVE SUMMARY</p><h2>一、风险结论摘要</h2></div><span>必填 · 不超过 150 字</span></header>
+        <blockquote class="rk-report-summary">{{ report.abstract.summary }}</blockquote>
+        <div class="rk-report-kv"><div><small>风险等级</small><b>{{ report.abstract.grade_label }}</b></div><div><small>定性结论</small><b>{{ report.abstract.qualitative }}</b></div><div><small>与告警卡片一致性</small><b>一句话结论与告警卡片同源一致</b></div></div>
+      </div>
+    </section>
+
+    <section class="rk-report-part" data-chapter="03">
+      <div class="rk-report-part__num">03</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 03 · FACT INVENTORY</p><h2>二、事实汇总</h2></div><span>必填 · 逐条列事实、来源、时点、可信度</span></header>
+        <h3 class="rk-report-subtitle">2.1 开源异动事实清单 <small>{{ report.facts.open_count }} 条</small></h3>
+        {% if report.facts.open %}
+        <div class="rk-report-table-wrap"><table><thead><tr><th>事实ID</th><th>事实描述</th><th>信息来源</th><th>发生时间</th><th>可信度</th><th>来源标签</th></tr></thead><tbody>{% for item in report.facts.open %}<tr><td><code>{{ item.fact_id }}</code></td><td>{{ item.description }}</td><td>{{ item.source }}</td><td>{{ item.occurred_at }}</td><td><span class="rk-cred rk-cred--{% if item.credibility == '高' %}high{% elif item.credibility == '中' %}mid{% else %}low{% endif %}">{{ item.credibility }}</span></td><td>{{ item.source_tag }}</td></tr>{% endfor %}</tbody></table></div>
+        {% else %}<p class="rk-report-empty">未收集到开源异动事实。</p>{% endif %}
+        <h3 class="rk-report-subtitle">2.2 闭源权威事实清单 <small>{{ report.facts.closed_count }} 条</small></h3>
+        {% if report.facts.closed %}
+        <div class="rk-report-table-wrap"><table><thead><tr><th>事实ID</th><th>事实描述</th><th>信息来源</th><th>发生时间</th><th>可信度</th><th>来源标签</th></tr></thead><tbody>{% for item in report.facts.closed %}<tr><td><code>{{ item.fact_id }}</code></td><td>{{ item.description }}</td><td>{{ item.source }}</td><td>{{ item.occurred_at }}</td><td><span class="rk-cred rk-cred--{% if item.credibility == '高' %}high{% elif item.credibility == '中' %}mid{% else %}low{% endif %}">{{ item.credibility }}</span></td><td>{{ item.source_tag }}</td></tr>{% endfor %}</tbody></table></div>
+        {% else %}<p class="rk-report-empty">未取得闭源事实。</p>{% endif %}
+        <h3 class="rk-report-subtitle">2.3 交叉验证结果</h3>
+        <div class="rk-report-cv-grid">
+          <div><small>多源印证</small><p>{{ report.facts.cross_validation.multi_source }}</p></div>
+          <div><small>事实冲突</small><p>{{ report.facts.cross_validation.conflict }}</p></div>
+          <div><small>弱信号</small><p>{{ report.facts.cross_validation.weak_signal }}</p></div>
+          <div><small>备用方案缺口</small><p>{{ report.facts.cross_validation.gap }}</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="rk-report-part" data-chapter="04">
+      <div class="rk-report-part__num">04</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 04 · PREMISE CHECK</p><h2>三、风险边界前提校验</h2></div><span>必填 · 四条前置假设逐条校验</span></header>
+        <div class="rk-premise-grid">
+          {% for premise in report.premises %}
+          <article class="rk-premise {% if not premise.ok %}is-failed{% endif %}"><header><span>{{ premise.code }}</span><strong>{{ premise.label }}</strong><em>{{ premise.status }}</em></header><p>{{ premise.note }}</p></article>
+          {% endfor %}
+        </div>
+        <div class="rk-report-note {% if invalid %}rk-report-note--invalid{% endif %}"><b>校验提示：</b>{% if invalid %}{{ INVALID_TIP if INVALID_TIP is defined else '经校验，前置假设不成立；依据前置假设边界，本场景风险告警结论失效、不可采信。' }}{% else %}{{ report.validation_tip }}{% endif %}</div>
+      </div>
+    </section>
+
+    <section class="rk-report-part" data-chapter="05">
+      <div class="rk-report-part__num">05</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 05 · RISK DETERMINATION</p><h2>四、风险判定结果</h2></div><span>必填 · 与上游判定一致</span></header>
+        <div class="rk-report-kv rk-report-kv--decision"><div><small>风险等级</small><b>{{ report.decision.grade_label }}</b></div><div><small>定性结论</small><b>{{ report.decision.qualitative }}</b></div><div><small>四项触发边界是否同时满足</small><b>{{ '是' if report.decision.trigger_all else '否' }}</b></div></div>
+        <div class="rk-trigger-grid">{% for t in report.decision.triggers %}<div class="rk-trigger {% if t.ok %}is-ok{% else %}is-no{% endif %}"><span>{{ t.label }}</span><b>{{ t.status }}</b><small>{{ t.detail }}</small></div>{% endfor %}</div>
+        <p class="rk-report-line"><b>排除边界校验：</b>{{ report.decision.exclusion_text }}</p>
+      </div>
+    </section>
+
+    <section class="rk-report-part" data-chapter="06">
+      <div class="rk-report-part__num">06</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 06 · TRANSMISSION CHAIN</p><h2>五、标准化风险传导链路</h2></div><span>必填（高 / 中风险）· 固定六环节</span></header>
+        <ol class="rk-report-chain">{% for step in report.chain.steps %}<li><span>{{ '%02d'|format(loop.index) }}</span><strong>{{ step }}</strong></li>{% endfor %}</ol>
+        <div class="rk-report-note {% if invalid %}rk-report-note--invalid{% elif not report.chain.valid %}rk-report-note--warn{% endif %}"><b>链路断点说明：</b>{{ report.chain.break_note }}{% if invalid %} <strong>（评估随告警同步失效）</strong>{% endif %}</div>
+      </div>
+    </section>
+
+    <section class="rk-report-part" data-chapter="07">
+      <div class="rk-report-part__num">07</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 07 · POTENTIAL IMPACT</p><h2>六、风险潜在影响说明</h2></div><span>必填 · 基于事实与链路，不夸大</span></header>
+        <p class="rk-report-paragraph">{{ report.impact.text }}</p>
+        <div class="rk-report-kv"><div><small>潜在影响程度</small><b>{{ report.impact.level }}{% if invalid %} <em class="rk-report-invalid-word">已失效</em>{% endif %}</b></div><div><small>影响范围</small><b>{{ report.impact.scope|join(' · ') }}</b></div></div>
+      </div>
+    </section>
+
+    <section class="rk-report-part" data-chapter="08">
+      <div class="rk-report-part__num">08</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 08 · RECOMMENDATIONS</p><h2>七、银行参考处置建议</h2></div><span>必填 · 可执行、可追溯、非审批结论</span></header>
+        <div class="rk-report-advice">
+          <article><span>贷前 <small>PRE-LOAN</small></span><p>{{ report.advice.pre }}</p></article>
+          <article><span>贷中 <small>DURING LOAN</small></span><p>{{ report.advice.during }}</p></article>
+          <article><span>贷后 <small>POST-LOAN</small></span><p>{{ report.advice.post }}</p></article>
+        </div>
+        <div class="rk-report-two"><p><b>要求企业补充报送</b>{{ report.advice.submit }}</p><p><b>后续监测重点</b>{{ report.advice.monitor }}</p></div>
+      </div>
+    </section>
+
+    <section class="rk-report-part" data-chapter="09">
+      <div class="rk-report-part__num">09</div>
+      <div class="rk-report-part__body">
+        <header class="rk-report-part__head"><div><p>CHAPTER 09 · DISCLAIMER &amp; BOUNDARY</p><h2>八、免责与使用边界</h2></div><span>必填 · 固定话术原文</span></header>
+        {% for text in report.disclaimers %}<p class="rk-report-disclaimer"><span>{{ loop.index }}</span>{{ text }}</p>{% endfor %}
+      </div>
+    </section>
+
+    <footer class="rk-report-footer">
+      <div><strong>J02 · 留存与追溯</strong><code>{{ judgment.j02.trace_id }}</code></div>
+      <div><span>报告版本 v{{ report.version }} · {{ '已失效' if invalid else '有效' }}</span><span>{{ report.generated_at }} 生成</span><span>共 9 章 · 固定结构</span></div>
+      <p>本文件由魔方幻影风险成熟度引擎按业务说明文档定稿模板生成。原型阶段全部为模拟数据，仅用于业务闭环验证，严禁用于真实客户与真实授信决策。</p>
+    </footer>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='js/risk.js') }}?v={{ asset_version }}" defer></script>{% endblock %}

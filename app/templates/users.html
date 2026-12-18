@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}用户与权限 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-access{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">ACCESS CONTROL · 系统设置</p>
+    <h1 class="page-title">用户与<span class="grad-text">权限管理</span></h1>
+    <p class="page-sub">集中登记平台用户，按角色配置功能权限矩阵。权限项与左侧导航的功能域一一对应。</p>
+  </div>
+  <div class="page-head__actions">
+    <button class="btn btn--primary" id="new-user-btn" type="button"{% if not can_manage_users %} hidden{% endif %}>＋ 新建用户</button>
+    <button class="btn btn--primary js-new-role" id="new-role-btn" type="button" hidden>＋ 新建角色</button>
+  </div>
+</div>
+
+<section class="kpi-row access-kpis" aria-label="访问控制概览">
+  <article class="kpi">
+    <span class="kpi__label">用户总数</span>
+    <strong class="kpi__value" id="kpi-users-total">{{ access_counts.users_total }}</strong>
+    <span class="kpi__note">本地登记成员</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi__label">启用用户</span>
+    <strong class="kpi__value" id="kpi-users-active">{{ access_counts.users_active }}</strong>
+    <span class="kpi__note" id="kpi-users-disabled-note">{{ access_counts.users_disabled }} 名已停用</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi__label">角色</span>
+    <strong class="kpi__value" id="kpi-roles-total">{{ access_counts.roles_total }}</strong>
+    <span class="kpi__note" id="kpi-roles-note">{{ access_counts.roles_custom }} 个自定义角色</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi__label">权限项</span>
+    <strong class="kpi__value" id="kpi-permissions-total">{{ permission_total }}</strong>
+    <span class="kpi__note">覆盖 {{ permission_groups|length }} 个功能域</span>
+  </article>
+</section>
+
+<section class="panel access-panel">
+  <div class="tabs access-tabs" role="tablist" aria-label="用户与权限管理">
+    <button class="tab access-tab is-active" id="access-tab-users" type="button" role="tab" aria-selected="true" aria-controls="access-pane-users" data-access-tab="users">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-users"></use></svg>
+      用户管理<span class="access-tab__count" id="tab-users-count">{{ access_counts.users_total }}</span>
+    </button>
+    <button class="tab access-tab" id="access-tab-roles" type="button" role="tab" aria-selected="false" aria-controls="access-pane-roles" data-access-tab="roles">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-settings"></use></svg>
+      角色与权限<span class="access-tab__count" id="tab-roles-count">{{ access_counts.roles_total }}</span>
+    </button>
+    <span class="access-tabs__note">LOCAL RBAC · SQLITE</span>
+  </div>
+
+  <section class="access-pane is-active" id="access-pane-users" role="tabpanel" aria-labelledby="access-tab-users">
+    <div class="access-toolbar">
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="user-search" type="search" placeholder="搜索姓名、用户名、邮箱或角色" autocomplete="off" aria-label="搜索用户">
+      </label>
+      <select id="user-role-filter" class="filter-select access-filter" aria-label="按角色筛选">
+        <option value="">全部角色</option>
+        {% for role in roles %}
+        <option value="{{ role.id }}">{{ role.name }}</option>
+        {% endfor %}
+      </select>
+      <select id="user-status-filter" class="filter-select access-filter access-filter--status" aria-label="按状态筛选">
+        <option value="">全部状态</option>
+        <option value="active">启用</option>
+        <option value="disabled">已停用</option>
+      </select>
+      <button type="button" class="btn btn--ghost btn--sm" id="clear-user-filters">重置</button>
+      <span class="access-toolbar__count" id="users-result-count" aria-live="polite"></span>
+    </div>
+    <div class="table-wrap access-table-wrap" id="users-table-wrap">
+      <table class="access-table">
+        <thead>
+          <tr>
+            <th scope="col">用户</th>
+            <th scope="col">邮箱</th>
+            <th scope="col">角色</th>
+            <th scope="col">状态</th>
+            <th scope="col">创建时间</th>
+            <th scope="col">操作</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty empty--sm" id="users-empty" hidden>还没有用户，点击「新建用户」添加第一位成员。</div>
+    <p class="hint access-footnote">停用后保留用户资料与角色归属，可随时重新启用；删除操作不可撤销。</p>
+  </section>
+
+  <section class="access-pane" id="access-pane-roles" role="tabpanel" aria-labelledby="access-tab-roles" hidden>
+    <div class="access-role-layout">
+      <aside class="access-role-side" aria-label="角色目录">
+        <div class="role-side-head">
+          <div><p class="panel__eyebrow">ROLE CATALOG</p><h3>角色目录</h3></div>
+          {% if can_manage_roles %}
+          <button class="btn btn--ghost btn--sm js-new-role" type="button">＋ 新建</button>
+          {% endif %}
+        </div>
+        <div class="access-role-list" id="roles-list"></div>
+        <p class="hint role-side-hint">内置角色不可删除；自定义角色需先迁出用户后才能删除。</p>
+      </aside>
+      <div class="access-role-detail" id="role-detail"></div>
+    </div>
+  </section>
+</section>
+
+<div class="access-notice" role="note">
+  <span class="access-notice__icon" aria-hidden="true">i</span>
+  <div>
+    <strong>登录与权限说明</strong>
+    <p>登录认证已启用，角色权限矩阵用于限制成员可访问的页面与 API。默认管理员 <code>admin</code> 初始密码为空，请登录后及时在用户管理中设置新密码，并按最小权限原则分配角色。</p>
+  </div>
+</div>
+
+<dialog class="modal access-dialog" id="user-dialog" aria-labelledby="user-dialog-title">
+  <form class="modal__body" id="user-form">
+    <div class="modal__head">
+      <div><p class="panel__eyebrow" id="user-dialog-eyebrow">NEW USER</p><h2 id="user-dialog-title">新建用户</h2></div>
+      <button type="button" class="icon-btn" data-close-user-dialog aria-label="关闭">×</button>
+    </div>
+    <div class="form-grid form-grid--2">
+      <label class="field"><span>显示名称</span><input id="user-display-name" type="text" required maxlength="40" autocomplete="off" placeholder="例如：张三"></label>
+      <label class="field">
+        <span>用户名</span>
+        <input id="user-username" type="text" required minlength="2" maxlength="32" autocomplete="off" spellcheck="false" placeholder="例如：zhangsan">
+        <small>2–32 个字符，不含空格、斜杠或 @；创建后可修改。</small>
+      </label>
+    </div>
+    <label class="field"><span>邮箱（可选）</span><input id="user-email" type="email" maxlength="120" autocomplete="off" placeholder="name@example.com"></label>
+    <label class="field">
+      <span>登录密码</span>
+      <input id="user-password" type="password" maxlength="128" autocomplete="new-password" placeholder="留空表示使用空密码">
+      <small id="user-password-hint">留空表示使用空密码，可直接登录；密码只保存为不可逆哈希。</small>
+    </label>
+    <label class="check access-password-clear" id="user-password-clear-wrap" hidden>
+      <input id="user-password-clear" type="checkbox">
+      设为空密码（无需输入密码即可登录）
+    </label>
+    <div class="form-grid form-grid--2">
+      <label class="field"><span>角色</span><select id="user-role" required></select></label>
+      <label class="field"><span>状态</span><select id="user-status"><option value="active">启用</option><option value="disabled">已停用</option></select></label>
+    </div>
+    <p class="hint" id="user-dialog-hint">新用户创建后即可使用此用户名和密码登录。</p>
+    <p class="form-status" id="user-form-status" role="status" aria-live="polite"></p>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" data-close-user-dialog>取消</button>
+      <button type="submit" class="btn btn--primary" id="user-submit">创建用户</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal access-dialog" id="role-dialog" aria-labelledby="role-dialog-title">
+  <form class="modal__body" id="role-create-form">
+    <div class="modal__head">
+      <div><p class="panel__eyebrow">NEW ROLE</p><h2 id="role-dialog-title">新建角色</h2></div>
+      <button type="button" class="icon-btn" data-close-role-dialog aria-label="关闭">×</button>
+    </div>
+    <label class="field"><span>角色名称</span><input id="role-new-name" type="text" required maxlength="30" autocomplete="off" placeholder="例如：数据审计员"></label>
+    <label class="field"><span>角色描述（可选）</span><textarea id="role-new-description" rows="3" maxlength="240" placeholder="这个角色负责什么，适用哪些成员？"></textarea></label>
+    <p class="hint">新角色默认不含权限。创建后请在权限矩阵中勾选可用功能并保存。</p>
+    <p class="form-status" id="role-create-status" role="status" aria-live="polite"></p>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" data-close-role-dialog>取消</button>
+      <button type="submit" class="btn btn--primary" id="role-create-submit">创建角色</button>
+    </div>
+  </form>
+</dialog>
+
+<script id="access-bootstrap" type="application/json">
+{{ {
+  "users": users,
+  "roles": roles,
+  "groups": permission_groups,
+  "permission_total": permission_total,
+  "counts": access_counts,
+  "can_manage_users": can_manage_users,
+  "can_manage_roles": can_manage_roles
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/access.js') }}?v={{ asset_version }}" defer></script>
+{% endblock %}

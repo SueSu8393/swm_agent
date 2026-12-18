@@ -1,0 +1,85 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ns1: <https://phantom.example/ontology/power#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://phantom.example/data/measurement/API-M-001> a ns1:Measurement ;
+    rdfs:label "API-M-001" ;
+    dcterms:identifier "API-M-001"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.96 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 219.6 ;
+    ns1:measures <https://phantom.example/data/equipment/E001> ;
+    ns1:temperatureC 86.4 .
+
+<https://phantom.example/data/measurement/API-M-002> a ns1:Measurement ;
+    rdfs:label "API-M-002" ;
+    dcterms:identifier "API-M-002"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.91 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 109.4 ;
+    ns1:measures <https://phantom.example/data/equipment/E007> ;
+    ns1:temperatureC 81.2 .
+
+<https://phantom.example/data/measurement/API-M-003> a ns1:Measurement ;
+    rdfs:label "API-M-003" ;
+    dcterms:identifier "API-M-003"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.93 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 109.1 ;
+    ns1:measures <https://phantom.example/data/equipment/E015> ;
+    ns1:temperatureC 84.1 .
+
+<https://phantom.example/data/measurement/API-M-004> a ns1:Measurement ;
+    rdfs:label "API-M-004" ;
+    dcterms:identifier "API-M-004"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.82 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 218.7 ;
+    ns1:measures <https://phantom.example/data/equipment/E003> ;
+    ns1:temperatureC 62.3 .
+
+<https://phantom.example/data/measurement/API-M-005> a ns1:Measurement ;
+    rdfs:label "API-M-005" ;
+    dcterms:identifier "API-M-005"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.88 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 9.9 ;
+    ns1:measures <https://phantom.example/data/equipment/E022> ;
+    ns1:temperatureC 78.6 .
+
+<https://phantom.example/data/measurement/API-M-006> a ns1:Measurement ;
+    rdfs:label "API-M-006" ;
+    dcterms:identifier "API-M-006"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.79 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 34.7 ;
+    ns1:measures <https://phantom.example/data/equipment/E010> ;
+    ns1:temperatureC 74.8 .
+
+<https://phantom.example/data/measurement/API-M-007> a ns1:Measurement ;
+    rdfs:label "API-M-007" ;
+    dcterms:identifier "API-M-007"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.76 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 34.9 ;
+    ns1:measures <https://phantom.example/data/equipment/E017> ;
+    ns1:temperatureC 70.2 .
+
+<https://phantom.example/data/measurement/API-M-008> a ns1:Measurement ;
+    rdfs:label "API-M-008" ;
+    dcterms:identifier "API-M-008"^^xsd:string ;
+    dcterms:source "sqlite:power-measurements-api" ;
+    ns1:loadRate 0.71 ;
+    ns1:measuredAt "2026-12-14T12:00:00"^^xsd:dateTime ;
+    ns1:measuredVoltageKv 109.8 ;
+    ns1:measures <https://phantom.example/data/equipment/E012> ;
+    ns1:temperatureC 65.4 .
+

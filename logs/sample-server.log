@@ -1,0 +1,15 @@
+INFO:     Started server process [9616]
+INFO:     Waiting for application startup.
+2026-12-17 17:33:27,574 INFO phantom | SQLite 初始化完成：<PROJECT_ROOT>\data\phantom.db
+2026-12-17 17:33:27,577 INFO phantom | 示例数据检查完成：<PROJECT_ROOT>\data\demo_ops.db
+2026-12-17 17:33:27,597 INFO phantom | 风险成熟度监测已初始化：预测/预警可独立刷新，告警版本受控
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8011 (Press CTRL+C to quit)
+2026-12-17 18:11:38,060 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 18:11:38,940 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 18:11:39,842 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 18:11:42,637 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 18:11:44,034 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 18:11:46,908 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 18:11:47,884 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 18:11:50,175 INFO httpx | HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"

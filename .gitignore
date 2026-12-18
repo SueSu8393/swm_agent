@@ -1,0 +1,48 @@
+# ---------------------------------------------------------------------------
+# 本地机密：模型 Key、令牌与私有配置，绝不提交
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+
+# ---------------------------------------------------------------------------
+# Python / 测试 / 编辑器缓存
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ruff_cache/
+.pytest_cache/
+pytest-of-einst/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------------------
+# 运行时数据：可能含本机填写的 API Key，只提交 data/demo_snapshot/ 脱敏快照
+# ---------------------------------------------------------------------------
+data/phantom.db
+data/phantom.db-*
+data/.phantom.db.restore-*.tmp
+data/demo_ops.db
+data/demo_ops.db-*
+data/bank_scitech.db
+data/bank_scitech.db-*
+data/materialized/
+data/ontology/*.ttl
+data/ontology/versions/
+!data/ontology/.gitkeep
+data/samples/
+data/_input_extract/
+
+# 本地开发日志、临时脚本均不入库；logs/sample-*.log 是有意保留的脱敏演示日志
+*.log
+!logs/sample-*.log
+.tmp/

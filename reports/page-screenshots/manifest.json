@@ -1,0 +1,83 @@
+[
+  {
+    "slug": "01-home",
+    "title": "总览",
+    "path": "/",
+    "file": "reports\\page-screenshots\\01-home.png",
+    "width": 1600,
+    "height": 5319,
+    "page_title": "魔方幻影 · 基于社会世界模型的本体智能体平台"
+  },
+  {
+    "slug": "02-chat",
+    "title": "智能体",
+    "path": "/chat/demo-overload",
+    "file": "reports\\page-screenshots\\02-chat.png",
+    "width": 1600,
+    "height": 1135,
+    "page_title": "智能体 · 魔方幻影"
+  },
+  {
+    "slug": "03-ontologies",
+    "title": "本体",
+    "path": "/ontologies",
+    "file": "reports\\page-screenshots\\03-ontologies.png",
+    "width": 1600,
+    "height": 1659,
+    "page_title": "本体 · 魔方幻影"
+  },
+  {
+    "slug": "04-rules",
+    "title": "规则",
+    "path": "/rules",
+    "file": "reports\\page-screenshots\\04-rules.png",
+    "width": 1600,
+    "height": 1493,
+    "page_title": "规则工坊 · 魔方幻影"
+  },
+  {
+    "slug": "05-mappings",
+    "title": "映射",
+    "path": "/mappings",
+    "file": "reports\\page-screenshots\\05-mappings.png",
+    "width": 1600,
+    "height": 1372,
+    "page_title": "数据映射 · 魔方幻影"
+  },
+  {
+    "slug": "06-data",
+    "title": "数据",
+    "path": "/data",
+    "file": "reports\\page-screenshots\\06-data.png",
+    "width": 1600,
+    "height": 1269,
+    "page_title": "数据底座 · 魔方幻影"
+  },
+  {
+    "slug": "07-sources",
+    "title": "数据源",
+    "path": "/sources",
+    "file": "reports\\page-screenshots\\07-sources.png",
+    "width": 1600,
+    "height": 1434,
+    "page_title": "多源事实 · 魔方幻影"
+  },
+  {
+    "slug": "08-settings",
+    "title": "设置",
+    "path": "/settings",
+    "file": "reports\\page-screenshots\\08-settings.png",
+    "width": 1600,
+    "height": 1161,
+    "page_title": "设置 · 魔方幻影"
+  },
+  {
+    "slug": "09-docs",
+    "title": "文档",
+    "path": "/docs",
+    "file": "reports\\page-screenshots\\09-docs.png",
+    "width": 1600,
+    "height": 1029,
+    "page_title": "文档 · 魔方幻影"
+  }
+]

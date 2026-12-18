@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}数据底座 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-data{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">DATA FOUNDATION · SQLite</p>
+    <h1 class="page-title">数据<span class="grad-text">底座</span></h1>
+    <p class="page-sub">浏览 {{ tables|length }} 张表与 {{ tables|sum(attribute='rows') }} 行数据，执行只读 SQL；当前数据库 <code>{{ database }}</code>，所有查询都会被映射层与智能体复用。</p>
+  </div>
+  <div class="page-head__actions">
+    <form method="get" action="/data" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+      <select name="ontology_id" class="filter-select" aria-label="按本体模型筛选" onchange="this.form.querySelector('select[name=database]').disabled=true;this.form.submit()">
+        <option value="">全部本体</option>
+        {% for item in ontologies %}
+        <option value="{{ item.id }}" {% if item.id == ontology_filter %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="database" class="filter-select" aria-label="选择业务数据库" onchange="this.form.submit()">
+        {% for item in databases %}
+        <option value="{{ item.id }}" {% if item.id == database %}selected{% endif %}>{{ item.name }} · {{ item.tables }} 表 / {{ item.rows }} 行</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="btn btn--ghost btn--sm" type="submit">切换</button></noscript>
+    </form>
+    <a class="btn btn--ghost" href="/mappings">配置映射 →</a>
+  </div>
+</div>
+
+<div class="data-layout">
+  <aside class="data-side panel">
+    <div class="panel__head panel__head--tight">
+      <div><p class="panel__eyebrow">TABLES</p><h2 class="panel__title">数据表</h2></div>
+      <span class="pill"><b>{{ tables|length }}</b></span>
+    </div>
+    <div class="table-list">
+      {% for item in tables %}
+      <a class="table-item {% if current and item.name == current.name %}is-active{% endif %}" href="/data?table={{ item.name }}&database={{ database }}{% if ontology_filter %}&ontology_id={{ ontology_filter|urlencode }}{% endif %}">
+        <span class="table-item__icon">▤</span>
+        <span class="table-item__body"><strong>{{ item.name }}</strong><small>{{ item.rows }} 行 · {{ item.columns|length }} 列</small></span>
+      </a>
+      {% else %}
+      <div class="empty empty--sm">当前筛选条件下没有数据表。</div>
+      {% endfor %}
+    </div>
+    <div class="data-side__foot">
+      <p class="eyebrow">READ ONLY</p>
+      <p class="hint">数据控制台与 Agent 工具共享同一套只读 SQL 守卫：仅 SELECT / WITH / EXPLAIN。</p>
+    </div>
+  </aside>
+
+  <section class="data-main">
+    {% if current %}
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">TABLE</p>
+          <h2 class="panel__title">{{ current.name }}</h2>
+        </div>
+        <span class="tag tag--cyan">{{ rows.rows|length }} / {{ current.rows }} 行</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>{% for col in rows.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in rows.rows %}
+            <tr>{% for col in rows.columns %}<td>{{ row[col] }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="panel sql-panel">
+      <div class="panel__head">
+        <div><p class="panel__eyebrow">SQL CONSOLE</p><h2 class="panel__title">只读查询</h2></div>
+        <button class="btn btn--ghost btn--sm" id="sql-example">插入示例</button>
+      </div>
+      {% if database == 'bank_scitech' %}
+      <textarea id="sql-input" class="sql-input" spellcheck="false">SELECT e.name AS enterprise, c.event_type, c.event_date, c.source_name, c.credibility
+FROM personnel_events c
+JOIN enterprises e ON e.id = c.enterprise_id
+WHERE c.is_signal = 1 AND c.credibility = '高'
+ORDER BY c.event_date DESC
+LIMIT 20;</textarea>
+      {% else %}
+      <textarea id="sql-input" class="sql-input" spellcheck="false">SELECT e.name, e.type, s.name AS substation,
+       ROUND(m.load_rate * 100, 1) AS load_pct
+FROM measurements m
+JOIN equipment e ON e.id = m.equipment_id
+LEFT JOIN substations s ON s.id = e.substation_id
+ORDER BY m.load_rate DESC
+LIMIT 10;</textarea>
+      {% endif %}
+      <div class="form-actions">
+        <button class="btn btn--primary" id="sql-run">执行 <span class="btn__arrow">→</span></button>
+        <span class="form-status" id="sql-status">仅允许只读查询</span>
+      </div>
+      <div id="sql-result" class="sql-result"><div class="empty empty--sm">执行后显示结果。</div></div>
+    </section>
+  </section>
+</div>
+
+<script id="data-bootstrap" type="application/json">
+{{ {
+  "current": current,
+  "tables": tables,
+  "database": database,
+  "ontology_filter": ontology_filter
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/data.js') }}" defer></script>
+{% endblock %}

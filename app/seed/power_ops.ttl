@@ -1,0 +1,380 @@
+@prefix po: <https://phantom.example/ontology/power#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+po: a owl:Ontology ;
+    rdfs:label "城市电网设备运维本体"@zh ;
+    skos:altLabel "Power Grid Operations Ontology"@en ;
+    dcterms:description "面向城市电网设备运维的领域本体：覆盖资产、设备、缺陷、工单、量测、供应商与风险，用于数据映射、可解释推理与智能体分析。"@zh ;
+    owl:versionInfo "1.0.0" .
+
+############################################################
+# 顶层类
+############################################################
+
+po:Asset a owl:Class ;
+    rdfs:label "资产"@zh ; skos:altLabel "Asset"@en ;
+    rdfs:comment "电网中具有独立身份、可被运维管理的实体总称。"@zh .
+
+po:Substation a owl:Class ;
+    rdfs:label "变电站"@zh ; skos:altLabel "Substation"@en ;
+    rdfs:subClassOf po:Asset ;
+    rdfs:comment "电压变换与电能分配的站点，是设备的空间归属。"@zh .
+
+po:Line a owl:Class ;
+    rdfs:label "输电线路"@zh ; skos:altLabel "Transmission Line"@en ;
+    rdfs:subClassOf po:Asset ;
+    rdfs:comment "连接变电站或负荷点的输电通道。"@zh .
+
+po:Equipment a owl:Class ;
+    rdfs:label "设备"@zh ; skos:altLabel "Equipment"@en ;
+    rdfs:subClassOf po:Asset ;
+    rdfs:comment "可检修、可监测的电网物理设备。"@zh .
+
+po:Transformer a owl:Class ;
+    rdfs:label "变压器"@zh ; skos:altLabel "Transformer"@en ;
+    rdfs:subClassOf po:Equipment ;
+    rdfs:comment "承担电压变换的主设备，过载与温升是其核心风险。"@zh ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty po:ratedCapacityMva ;
+        owl:someValuesFrom xsd:decimal
+    ] .
+
+po:CircuitBreaker a owl:Class ;
+    rdfs:label "断路器"@zh ; skos:altLabel "Circuit Breaker"@en ;
+    rdfs:subClassOf po:Equipment ;
+    rdfs:comment "用于开断与保护电路的开关设备。"@zh .
+
+po:Switchgear a owl:Class ;
+    rdfs:label "开关柜"@zh ; skos:altLabel "Switchgear"@en ;
+    rdfs:subClassOf po:Equipment ;
+    rdfs:comment "集中布置的开关、保护与测量组合设备。"@zh .
+
+po:ProtectionDevice a owl:Class ;
+    rdfs:label "保护装置"@zh ; skos:altLabel "Protection Device"@en ;
+    rdfs:subClassOf po:Equipment ;
+    rdfs:comment "继电保护与自动装置，负责故障切除。"@zh .
+
+po:Sensor a owl:Class ;
+    rdfs:label "传感器"@zh ; skos:altLabel "Sensor"@en ;
+    rdfs:subClassOf po:Equipment ;
+    rdfs:comment "采集温度、局放、油色谱等状态量的装置。"@zh .
+
+po:Defect a owl:Class ;
+    rdfs:label "缺陷"@zh ; skos:altLabel "Defect"@en ;
+    rdfs:comment "设备偏离正常状态、需要处理的问题记录。"@zh .
+
+po:WorkOrder a owl:Class ;
+    rdfs:label "检修工单"@zh ; skos:altLabel "Work Order"@en ;
+    rdfs:comment "针对缺陷或计划任务派发的现场作业单。"@zh .
+
+po:MaintenancePlan a owl:Class ;
+    rdfs:label "检修计划"@zh ; skos:altLabel "Maintenance Plan"@en ;
+    rdfs:comment "按周期或状态评价制定的检修安排。"@zh .
+
+po:Supplier a owl:Class ;
+    rdfs:label "供应商"@zh ; skos:altLabel "Supplier"@en ;
+    rdfs:comment "设备制造或供货单位，信用评级影响采购与质量策略。"@zh .
+
+po:Crew a owl:Class ;
+    rdfs:label "班组"@zh ; skos:altLabel "Crew"@en ;
+    rdfs:comment "执行检修作业的现场组织单元。"@zh .
+
+po:Region a owl:Class ;
+    rdfs:label "区域"@zh ; skos:altLabel "Region"@en ;
+    rdfs:comment "运维管辖的地理或组织区域。"@zh .
+
+po:Measurement a owl:Class ;
+    rdfs:label "量测记录"@zh ; skos:altLabel "Measurement"@en ;
+    rdfs:comment "设备在某一时刻的负载、温度、电压等状态量。"@zh .
+
+po:RiskAssessment a owl:Class ;
+    rdfs:label "风险评估"@zh ; skos:altLabel "Risk Assessment"@en ;
+    rdfs:comment "由规则或人工给出的风险结论，可被追溯与解释。"@zh .
+
+po:OutageNotice a owl:Class ;
+    rdfs:label "停电公告"@zh ; skos:altLabel "Outage Notice"@en ;
+    rdfs:comment "来自网页或外部系统的停电计划与公告，是设备运维之外的一类事实信息。"@zh .
+
+po:MaintenanceType a owl:Class ;
+    rdfs:label "检修类型"@zh ; skos:altLabel "Maintenance Type"@en ;
+    rdfs:comment "计划检修、临时检修、状态检修等作业类型。"@zh .
+
+po:Severity a owl:Class ;
+    rdfs:label "严重度"@zh ; skos:altLabel "Severity"@en ;
+    rdfs:comment "缺陷或风险的等级枚举。"@zh .
+
+po:DefectCause a owl:Class ;
+    rdfs:label "缺陷成因"@zh ; skos:altLabel "Defect Cause"@en ;
+    rdfs:comment "导致缺陷的典型原因分类。"@zh .
+
+############################################################
+# 互不相交的设备子类
+############################################################
+
+po:Transformer owl:disjointWith po:CircuitBreaker, po:Switchgear, po:ProtectionDevice, po:Sensor .
+po:CircuitBreaker owl:disjointWith po:Switchgear, po:ProtectionDevice, po:Sensor .
+po:Switchgear owl:disjointWith po:ProtectionDevice, po:Sensor .
+po:ProtectionDevice owl:disjointWith po:Sensor .
+
+############################################################
+# 对象属性
+############################################################
+
+po:locatedIn a owl:ObjectProperty ;
+    rdfs:label "位于"@zh ; skos:altLabel "located in"@en ;
+    rdfs:domain po:Equipment ; rdfs:range po:Substation ;
+    rdfs:comment "设备所属变电站。"@zh .
+
+po:partOf a owl:ObjectProperty ;
+    rdfs:label "属于"@zh ; skos:altLabel "part of"@en ;
+    rdfs:domain po:Equipment ; rdfs:range po:Asset ;
+    rdfs:comment "设备的上级资产关系。"@zh .
+
+po:inRegion a owl:ObjectProperty ;
+    rdfs:label "所属区域"@zh ; skos:altLabel "in region"@en ;
+    rdfs:domain po:Asset ; rdfs:range po:Region .
+
+po:hasDefect a owl:ObjectProperty ;
+    rdfs:label "存在缺陷"@zh ; skos:altLabel "has defect"@en ;
+    rdfs:domain po:Equipment ; rdfs:range po:Defect ;
+    owl:inverseOf po:defectOf ;
+    rdfs:comment "设备与缺陷之间的关联，是根因分析的入口。"@zh .
+
+po:defectOf a owl:ObjectProperty ;
+    rdfs:label "缺陷属于"@zh ; skos:altLabel "defect of"@en ;
+    rdfs:domain po:Defect ; rdfs:range po:Equipment .
+
+po:hasWorkOrder a owl:ObjectProperty ;
+    rdfs:label "关联工单"@zh ; skos:altLabel "has work order"@en ;
+    rdfs:domain po:Equipment ; rdfs:range po:WorkOrder ;
+    owl:inverseOf po:workOrderFor .
+
+po:workOrderFor a owl:ObjectProperty ;
+    rdfs:label "工单对象"@zh ; skos:altLabel "work order for"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range po:Equipment .
+
+po:addressesDefect a owl:ObjectProperty ;
+    rdfs:label "处理缺陷"@zh ; skos:altLabel "addresses defect"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range po:Defect .
+
+po:assignedTo a owl:ObjectProperty ;
+    rdfs:label "指派班组"@zh ; skos:altLabel "assigned to"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range po:Crew .
+
+po:suppliedBy a owl:ObjectProperty ;
+    rdfs:label "由供应商供货"@zh ; skos:altLabel "supplied by"@en ;
+    rdfs:domain po:Equipment ; rdfs:range po:Supplier .
+
+po:hasMeasurement a owl:ObjectProperty ;
+    rdfs:label "拥有量测"@zh ; skos:altLabel "has measurement"@en ;
+    rdfs:domain po:Equipment ; rdfs:range po:Measurement ;
+    owl:inverseOf po:measures .
+
+po:measures a owl:ObjectProperty ;
+    rdfs:label "量测对象"@zh ; skos:altLabel "measures"@en ;
+    rdfs:domain po:Measurement ; rdfs:range po:Equipment .
+
+po:hasRisk a owl:ObjectProperty ;
+    rdfs:label "存在风险"@zh ; skos:altLabel "has risk"@en ;
+    rdfs:domain po:Asset ; rdfs:range po:RiskAssessment ;
+    rdfs:comment "推理规则输出的风险结论挂载点。"@zh .
+
+po:causedBy a owl:ObjectProperty ;
+    rdfs:label "成因为"@zh ; skos:altLabel "caused by"@en ;
+    rdfs:domain po:Defect ; rdfs:range po:DefectCause .
+
+po:monitors a owl:ObjectProperty ;
+    rdfs:label "监测"@zh ; skos:altLabel "monitors"@en ;
+    rdfs:domain po:Sensor ; rdfs:range po:Equipment .
+
+po:upstreamOf a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "上游于"@zh ; skos:altLabel "upstream of"@en ;
+    rdfs:domain po:Equipment ; rdfs:range po:Equipment ;
+    rdfs:comment "用于影响分析：故障或变更沿上游方向传播。"@zh .
+
+po:plannedFor a owl:ObjectProperty ;
+    rdfs:label "计划对象"@zh ; skos:altLabel "planned for"@en ;
+    rdfs:domain po:MaintenancePlan ; rdfs:range po:Equipment .
+
+po:maintenanceType a owl:ObjectProperty ;
+    rdfs:label "检修类型"@zh ; skos:altLabel "maintenance type"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range po:MaintenanceType .
+
+############################################################
+# 数据属性
+############################################################
+
+po:name a owl:DatatypeProperty ;
+    rdfs:label "名称"@zh ; skos:altLabel "name"@en ;
+    rdfs:domain po:Asset ; rdfs:range xsd:string .
+
+po:identifier a owl:DatatypeProperty ;
+    rdfs:label "资产编号"@zh ; skos:altLabel "identifier"@en ;
+    rdfs:domain po:Asset ; rdfs:range xsd:string .
+
+po:voltageKv a owl:DatatypeProperty ;
+    rdfs:label "电压等级(kV)"@zh ; skos:altLabel "voltage kV"@en ;
+    rdfs:domain po:Asset ; rdfs:range xsd:decimal .
+
+po:ratedCapacityMva a owl:DatatypeProperty ;
+    rdfs:label "额定容量(MVA)"@zh ; skos:altLabel "rated capacity MVA"@en ;
+    rdfs:domain po:Transformer ; rdfs:range xsd:decimal .
+
+po:commissionedYear a owl:DatatypeProperty ;
+    rdfs:label "投运年份"@zh ; skos:altLabel "commissioned year"@en ;
+    rdfs:domain po:Asset ; rdfs:range xsd:integer .
+
+po:status a owl:DatatypeProperty ;
+    rdfs:label "状态"@zh ; skos:altLabel "status"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range xsd:string .
+
+po:severity a owl:DatatypeProperty ;
+    rdfs:label "严重度"@zh ; skos:altLabel "severity"@en ;
+    rdfs:domain po:Defect ; rdfs:range xsd:string .
+
+po:foundAt a owl:DatatypeProperty ;
+    rdfs:label "发现时间"@zh ; skos:altLabel "found at"@en ;
+    rdfs:domain po:Defect ; rdfs:range xsd:dateTime .
+
+po:description a owl:DatatypeProperty ;
+    rdfs:label "描述"@zh ; skos:altLabel "description"@en ;
+    rdfs:domain po:Defect ; rdfs:range xsd:string .
+
+po:loadRate a owl:DatatypeProperty ;
+    rdfs:label "负载率"@zh ; skos:altLabel "load rate"@en ;
+    rdfs:domain po:Measurement ; rdfs:range xsd:decimal ;
+    rdfs:comment "0–1 之间的小数，例如 0.92 表示 92%。"@zh .
+
+po:temperatureC a owl:DatatypeProperty ;
+    rdfs:label "温度(℃)"@zh ; skos:altLabel "temperature C"@en ;
+    rdfs:domain po:Measurement ; rdfs:range xsd:decimal .
+
+po:measuredVoltageKv a owl:DatatypeProperty ;
+    rdfs:label "实测电压(kV)"@zh ; skos:altLabel "measured voltage kV"@en ;
+    rdfs:domain po:Measurement ; rdfs:range xsd:decimal .
+
+po:measuredAt a owl:DatatypeProperty ;
+    rdfs:label "测量时间"@zh ; skos:altLabel "measured at"@en ;
+    rdfs:domain po:Measurement ; rdfs:range xsd:dateTime .
+
+po:plannedStart a owl:DatatypeProperty ;
+    rdfs:label "计划开始"@zh ; skos:altLabel "planned start"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range xsd:date .
+
+po:plannedEnd a owl:DatatypeProperty ;
+    rdfs:label "计划完成"@zh ; skos:altLabel "planned end"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range xsd:date .
+
+po:actualEnd a owl:DatatypeProperty ;
+    rdfs:label "实际完成"@zh ; skos:altLabel "actual end"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range xsd:date .
+
+po:costYuan a owl:DatatypeProperty ;
+    rdfs:label "成本(元)"@zh ; skos:altLabel "cost yuan"@en ;
+    rdfs:domain po:WorkOrder ; rdfs:range xsd:decimal .
+
+po:creditRating a owl:DatatypeProperty ;
+    rdfs:label "信用评级"@zh ; skos:altLabel "credit rating"@en ;
+    rdfs:domain po:Supplier ; rdfs:range xsd:string .
+
+po:regionName a owl:DatatypeProperty ;
+    rdfs:label "区域名称"@zh ; skos:altLabel "region name"@en ;
+    rdfs:domain po:Asset ; rdfs:range xsd:string .
+
+po:riskLevelText a owl:DatatypeProperty ;
+    rdfs:label "风险等级文本"@zh ; skos:altLabel "risk level text"@en ;
+    rdfs:domain po:Asset ; rdfs:range xsd:string .
+
+po:noticeNo a owl:DatatypeProperty ;
+    rdfs:label "公告编号"@zh ; skos:altLabel "notice no"@en ;
+    rdfs:domain po:OutageNotice ; rdfs:range xsd:string .
+
+po:outageStart a owl:DatatypeProperty ;
+    rdfs:label "停电开始"@zh ; skos:altLabel "outage start"@en ;
+    rdfs:domain po:OutageNotice ; rdfs:range xsd:dateTime .
+
+po:outageEnd a owl:DatatypeProperty ;
+    rdfs:label "停电结束"@zh ; skos:altLabel "outage end"@en ;
+    rdfs:domain po:OutageNotice ; rdfs:range xsd:dateTime .
+
+po:outageReason a owl:DatatypeProperty ;
+    rdfs:label "停电原因"@zh ; skos:altLabel "outage reason"@en ;
+    rdfs:domain po:OutageNotice ; rdfs:range xsd:string .
+
+po:noticeStatus a owl:DatatypeProperty ;
+    rdfs:label "公告状态"@zh ; skos:altLabel "notice status"@en ;
+    rdfs:domain po:OutageNotice ; rdfs:range xsd:string .
+
+po:announcedFor a owl:ObjectProperty ;
+    rdfs:label "公告涉及设备"@zh ; skos:altLabel "announced for"@en ;
+    rdfs:domain po:OutageNotice ; rdfs:range po:Equipment .
+
+############################################################
+# 个体：检修类型 / 严重度 / 区域 / 班组 / 风险 / 成因
+############################################################
+
+po:PlannedMaintenance a owl:NamedIndividual, po:MaintenanceType ;
+    rdfs:label "计划检修"@zh ; skos:altLabel "Planned Maintenance"@en ;
+    rdfs:comment "按年度、季度计划安排的预防性检修。"@zh .
+
+po:EmergencyMaintenance a owl:NamedIndividual, po:MaintenanceType ;
+    rdfs:label "临时检修"@zh ; skos:altLabel "Emergency Maintenance"@en ;
+    rdfs:comment "缺陷或故障发生后临时组织的检修。"@zh .
+
+po:ConditionBasedMaintenance a owl:NamedIndividual, po:MaintenanceType ;
+    rdfs:label "状态检修"@zh ; skos:altLabel "Condition Based Maintenance"@en ;
+    rdfs:comment "依据在线监测与状态评价结果安排的检修。"@zh .
+
+po:HighSeverity a owl:NamedIndividual, po:Severity ;
+    rdfs:label "高"@zh ; skos:altLabel "High"@en .
+
+po:MediumSeverity a owl:NamedIndividual, po:Severity ;
+    rdfs:label "中"@zh ; skos:altLabel "Medium"@en .
+
+po:LowSeverity a owl:NamedIndividual, po:Severity ;
+    rdfs:label "低"@zh ; skos:altLabel "Low"@en .
+
+po:RegionEast a owl:NamedIndividual, po:Region ;
+    rdfs:label "城东"@zh ; skos:altLabel "East"@en .
+
+po:RegionWest a owl:NamedIndividual, po:Region ;
+    rdfs:label "城西"@zh ; skos:altLabel "West"@en .
+
+po:RegionHighTech a owl:NamedIndividual, po:Region ;
+    rdfs:label "高新"@zh ; skos:altLabel "High-Tech"@en .
+
+po:CrewRepair1 a owl:NamedIndividual, po:Crew ;
+    rdfs:label "抢修一班"@zh ; skos:altLabel "Repair Crew 1"@en .
+
+po:CrewRepair2 a owl:NamedIndividual, po:Crew ;
+    rdfs:label "抢修二班"@zh ; skos:altLabel "Repair Crew 2"@en .
+
+po:CrewTest a owl:NamedIndividual, po:Crew ;
+    rdfs:label "试验班"@zh ; skos:altLabel "Test Crew"@en .
+
+po:OverloadRisk a owl:NamedIndividual, po:RiskAssessment ;
+    rdfs:label "过载风险"@zh ; skos:altLabel "Overload Risk"@en .
+
+po:RecurringDefectRisk a owl:NamedIndividual, po:RiskAssessment ;
+    rdfs:label "重复缺陷风险"@zh ; skos:altLabel "Recurring Defect Risk"@en .
+
+po:InsulationAging a owl:NamedIndividual, po:DefectCause ;
+    rdfs:label "绝缘老化"@zh ; skos:altLabel "Insulation Aging"@en .
+
+po:OverloadOperation a owl:NamedIndividual, po:DefectCause ;
+    rdfs:label "过载运行"@zh ; skos:altLabel "Overload Operation"@en .
+
+po:Lightning a owl:NamedIndividual, po:DefectCause ;
+    rdfs:label "雷击"@zh ; skos:altLabel "Lightning"@en .
+
+po:InstallationDefect a owl:NamedIndividual, po:DefectCause ;
+    rdfs:label "安装缺陷"@zh ; skos:altLabel "Installation Defect"@en .
+
+po:MaterialDefect a owl:NamedIndividual, po:DefectCause ;
+    rdfs:label "材料缺陷"@zh ; skos:altLabel "Material Defect"@en .

@@ -1,0 +1,160 @@
+@prefix cs: <https://phantom.example/ontology/service#> .
+@prefix po: <https://phantom.example/ontology/power#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+cs: a owl:Ontology ;
+    rdfs:label "客户服务本体"@zh ;
+    skos:altLabel "Customer Service Ontology"@en ;
+    dcterms:description "面向供电服务工单的轻量本体：客户、服务请求、投诉、停电上报、渠道、班组与解决方式，并与电网设备本体建立关联。"@zh ;
+    owl:versionInfo "1.0.0" .
+
+cs:Customer a owl:Class ;
+    rdfs:label "客户"@zh ; skos:altLabel "Customer"@en ;
+    rdfs:comment "接受供电服务的个人或组织。"@zh .
+
+cs:ServiceRequest a owl:Class ;
+    rdfs:label "服务请求"@zh ; skos:altLabel "Service Request"@en ;
+    rdfs:comment "客户发起的咨询、报修、投诉等请求的父类。"@zh .
+
+cs:Complaint a owl:Class ;
+    rdfs:label "投诉"@zh ; skos:altLabel "Complaint"@en ;
+    rdfs:subClassOf cs:ServiceRequest ;
+    rdfs:comment "客户对服务质量、停电或设备问题的不满记录。"@zh .
+
+cs:OutageReport a owl:Class ;
+    rdfs:label "停电上报"@zh ; skos:altLabel "Outage Report"@en ;
+    rdfs:subClassOf cs:ServiceRequest ;
+    rdfs:comment "客户反馈的停电事件。"@zh .
+
+cs:ServiceFollowUp a owl:Class ;
+    rdfs:label "服务回访"@zh ; skos:altLabel "Service Follow-up"@en ;
+    rdfs:comment "来自网页或外部满意度 API 的回访记录，用于补充投诉处理后的服务质量事实。"@zh .
+
+cs:ServiceChannel a owl:Class ;
+    rdfs:label "服务渠道"@zh ; skos:altLabel "Service Channel"@en ;
+    rdfs:comment "热线、App、微信、营业厅等受理入口。"@zh .
+
+cs:Team a owl:Class ;
+    rdfs:label "服务班组"@zh ; skos:altLabel "Team"@en ;
+    rdfs:comment "负责处理服务请求的班组。"@zh .
+
+cs:Resolution a owl:Class ;
+    rdfs:label "解决方式"@zh ; skos:altLabel "Resolution"@en ;
+    rdfs:comment "答复、现场处理、转派、赔付等处理结论。"@zh .
+
+cs:SatisfactionLevel a owl:Class ;
+    rdfs:label "满意度等级"@zh ; skos:altLabel "Satisfaction Level"@en .
+
+cs:submittedBy a owl:ObjectProperty ;
+    rdfs:label "提交人"@zh ; skos:altLabel "submitted by"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range cs:Customer .
+
+cs:channel a owl:ObjectProperty ;
+    rdfs:label "受理渠道"@zh ; skos:altLabel "channel"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range cs:ServiceChannel .
+
+cs:assignedTeam a owl:ObjectProperty ;
+    rdfs:label "处理班组"@zh ; skos:altLabel "assigned team"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range cs:Team .
+
+cs:resolution a owl:ObjectProperty ;
+    rdfs:label "解决方式"@zh ; skos:altLabel "resolution"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range cs:Resolution .
+
+cs:relatedAsset a owl:ObjectProperty ;
+    rdfs:label "关联设备"@zh ; skos:altLabel "related asset"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range po:Equipment ;
+    rdfs:comment "服务请求指向的电网设备，用于把客户声音与设备运维打通。"@zh .
+
+cs:ticketNo a owl:DatatypeProperty ;
+    rdfs:label "工单号"@zh ; skos:altLabel "ticket no"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range xsd:string .
+
+cs:priority a owl:DatatypeProperty ;
+    rdfs:label "优先级"@zh ; skos:altLabel "priority"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range xsd:string .
+
+cs:category a owl:DatatypeProperty ;
+    rdfs:label "投诉分类"@zh ; skos:altLabel "category"@en ;
+    rdfs:domain cs:Complaint ; rdfs:range xsd:string .
+
+cs:summary a owl:DatatypeProperty ;
+    rdfs:label "摘要"@zh ; skos:altLabel "summary"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range xsd:string .
+
+cs:createdAt a owl:DatatypeProperty ;
+    rdfs:label "创建时间"@zh ; skos:altLabel "created at"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range xsd:dateTime .
+
+cs:responseMinutes a owl:DatatypeProperty ;
+    rdfs:label "响应时长(分钟)"@zh ; skos:altLabel "response minutes"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range xsd:integer .
+
+cs:satisfactionScore a owl:DatatypeProperty ;
+    rdfs:label "满意度评分"@zh ; skos:altLabel "satisfaction score"@en ;
+    rdfs:domain cs:ServiceRequest ; rdfs:range xsd:decimal .
+
+cs:followUpNo a owl:DatatypeProperty ;
+    rdfs:label "回访编号"@zh ; skos:altLabel "follow-up no"@en ;
+    rdfs:domain cs:ServiceFollowUp ; rdfs:range xsd:string .
+
+cs:followUpScore a owl:DatatypeProperty ;
+    rdfs:label "回访评分"@zh ; skos:altLabel "follow-up score"@en ;
+    rdfs:domain cs:ServiceFollowUp ; rdfs:range xsd:decimal .
+
+cs:followUpFeedback a owl:DatatypeProperty ;
+    rdfs:label "回访反馈"@zh ; skos:altLabel "follow-up feedback"@en ;
+    rdfs:domain cs:ServiceFollowUp ; rdfs:range xsd:string .
+
+cs:followUpChannel a owl:DatatypeProperty ;
+    rdfs:label "回访渠道"@zh ; skos:altLabel "follow-up channel"@en ;
+    rdfs:domain cs:ServiceFollowUp ; rdfs:range xsd:string .
+
+cs:followUpMinutes a owl:DatatypeProperty ;
+    rdfs:label "回访响应分钟"@zh ; skos:altLabel "follow-up minutes"@en ;
+    rdfs:domain cs:ServiceFollowUp ; rdfs:range xsd:integer .
+
+cs:followUpFor a owl:ObjectProperty ;
+    rdfs:label "回访对应投诉"@zh ; skos:altLabel "follow-up for"@en ;
+    rdfs:domain cs:ServiceFollowUp ; rdfs:range cs:Complaint .
+
+cs:ChannelHotline a owl:NamedIndividual, cs:ServiceChannel ;
+    rdfs:label "95598 热线"@zh ; skos:altLabel "Hotline"@en .
+
+cs:ChannelApp a owl:NamedIndividual, cs:ServiceChannel ;
+    rdfs:label "网上国网 App"@zh ; skos:altLabel "App"@en .
+
+cs:ChannelWeChat a owl:NamedIndividual, cs:ServiceChannel ;
+    rdfs:label "微信公众号"@zh ; skos:altLabel "WeChat"@en .
+
+cs:ChannelWalkIn a owl:NamedIndividual, cs:ServiceChannel ;
+    rdfs:label "营业厅"@zh ; skos:altLabel "Walk-in"@en .
+
+cs:TeamService1 a owl:NamedIndividual, cs:Team ;
+    rdfs:label "服务一班"@zh ; skos:altLabel "Service Team 1"@en .
+
+cs:TeamService2 a owl:NamedIndividual, cs:Team ;
+    rdfs:label "服务二班"@zh ; skos:altLabel "Service Team 2"@en .
+
+cs:ResolutionAnswer a owl:NamedIndividual, cs:Resolution ;
+    rdfs:label "远程答复"@zh ; skos:altLabel "Remote Answer"@en .
+
+cs:ResolutionOnsite a owl:NamedIndividual, cs:Resolution ;
+    rdfs:label "现场处理"@zh ; skos:altLabel "On-site Handling"@en .
+
+cs:ResolutionTransfer a owl:NamedIndividual, cs:Resolution ;
+    rdfs:label "转派处理"@zh ; skos:altLabel "Transfer"@en .
+
+cs:Satisfied a owl:NamedIndividual, cs:SatisfactionLevel ;
+    rdfs:label "满意"@zh ; skos:altLabel "Satisfied"@en .
+
+cs:Neutral a owl:NamedIndividual, cs:SatisfactionLevel ;
+    rdfs:label "一般"@zh ; skos:altLabel "Neutral"@en .
+
+cs:Unsatisfied a owl:NamedIndividual, cs:SatisfactionLevel ;
+    rdfs:label "不满意"@zh ; skos:altLabel "Unsatisfied"@en .

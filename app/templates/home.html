@@ -1,0 +1,596 @@
+{% extends "base.html" %}
+{% block title %}{{ SITE.name }} · 基于社会世界模型的本体智能体平台{% endblock %}
+{% block body_class %}page-home{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/risk.css') }}?v={{ asset_version }}">{% endblock %}
+
+{% block main %}
+{% include "risk_dashboard.html" %}
+{% if risk_dashboard %}
+<div class="rk-platform-divider" aria-hidden="true"><span>PLATFORM FOUNDATION · 平台底座</span><i></i><small>以下为魔方幻影 SWM 本体智能体平台的通用能力与运行概览</small></div>
+{% endif %}
+<section class="hero hero--swm">
+  <div class="hero__copy">
+    <p class="eyebrow"><span class="eyebrow__dot"></span>SOCIAL WORLD MODEL · 本体原生智能体平台 · v{{ SITE.version }}</p>
+    <h1 class="hero__title">以社会世界模型<br><span class="grad-text">建模行业智能体</span></h1>
+    <p class="hero__lead">
+      SWM（Social World Model）以「社会底图 — 任务范式 — 信息表达」三大支柱，
+      描述人、组织、产品与行为构成的静态结构与动态过程。魔方幻影把 SWM 做成本体、映射、
+      推理与智能体运行时，再向各类行业应用扩展。
+    </p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="/chat">进入智能体 <span class="btn__arrow">→</span></a>
+      <a class="btn" href="/ontologies">查看应用本体</a>
+      <a class="btn btn--ghost" href="/docs/ontology">阅读 SWM 建模</a>
+    </div>
+    <div class="hero__meta">
+      <span><b>{{ stats.ontologies }}</b> 个 SWM 应用本体</span>
+      <span><b>{{ stats.triples|human_number }}</b> 条本体三元组</span>
+      <span><b>8</b> 种知识生产方法</span>
+      <span><b>2</b> 个闭环</span>
+    </div>
+  </div>
+
+  <div class="hero__visual" aria-hidden="true">
+    <div class="orbit orbit--outer"></div>
+    <div class="orbit orbit--mid"></div>
+    <div class="orbit orbit--inner"></div>
+    <div class="hero__glow"></div>
+    <svg class="hero__svg" viewBox="0 0 520 430" fill="none">
+      <defs>
+        <linearGradient id="heroEdge" x1="80" y1="360" x2="450" y2="70" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#2dd4bf"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/>
+        </linearGradient>
+        <radialGradient id="heroCore" cx="50%" cy="50%" r="50%">
+          <stop stop-color="#22d3ee" stop-opacity=".38"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="260" cy="215" r="130" fill="url(#heroCore)"/>
+      <g stroke="url(#heroEdge)" stroke-linejoin="round" opacity=".95">
+        <path d="M260 92 366 152 260 212 154 152Z" stroke-width="1.5"/>
+        <path d="M154 152v116l106 60 106-60V152M260 212v116" stroke-width="1.5"/>
+        <path d="M260 122 340 168 260 214 180 168Z" stroke-width="1" opacity=".5"/>
+        <path d="M180 168v58l80 46 80-46v-58" stroke-width="1" opacity=".5"/>
+      </g>
+      <g stroke="url(#heroEdge)" stroke-width="1" opacity=".42">
+        <path d="M260 92 96 246M260 92 424 246M260 328 96 246M260 328 424 246M154 152 424 246M366 152 96 246"/>
+      </g>
+      <g fill="#67e8f9">
+        <circle cx="260" cy="92" r="4"/><circle cx="154" cy="152" r="3"/><circle cx="366" cy="152" r="3"/>
+        <circle cx="260" cy="212" r="4.5"/><circle cx="154" cy="268" r="2.6"/><circle cx="366" cy="268" r="2.6"/>
+        <circle cx="260" cy="328" r="3.4"/>
+      </g>
+      <g fill="#a78bfa" opacity=".9">
+        <circle cx="96" cy="246" r="2.4"/><circle cx="424" cy="246" r="2.4"/>
+        <circle cx="200" cy="300" r="1.8"/><circle cx="320" cy="300" r="1.8"/>
+      </g>
+      <g fill="#e9f5ff" font-family="'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="9.5" opacity=".78">
+        <text x="272" y="88">社会底图</text>
+        <text x="376" y="156">任务范式</text>
+        <text x="126" y="282">信息表达</text>
+        <text x="386" y="276">DKE 八法</text>
+        <text x="248" y="342">实体态对齐</text>
+      </g>
+    </svg>
+    <div class="hero__chip hero__chip--1"><span class="status-dot is-on"></span> SWM 本体</div>
+    <div class="hero__chip hero__chip--2"><span class="status-dot is-on"></span> DKE 八法</div>
+    <div class="hero__chip hero__chip--3"><span class="status-dot is-on"></span> 社会物理实体态</div>
+  </div>
+</section>
+
+{% if bank_overview %}
+<section class="panel" style="margin-top:18px">
+  <div class="panel__head">
+    <div>
+      <p class="panel__eyebrow">BANK SCITECH · FEATURED SCENARIO</p>
+      <h2 class="panel__title">科创企业关键技术人员异动风险监测</h2>
+    </div>
+    <div class="page-head__actions">
+      <a class="btn btn--primary" href="/chat/bank-scitech-demo?q=生成企业A科技有限公司的研判报告&amp;send=1">在对话中生成研判报告 <span class="btn__arrow">→</span></a>
+      <a class="btn" href="/chat/bank-scitech-demo">进入银行场景智能体</a>
+    </div>
+  </div>
+  <div class="kpi-row" style="margin-top:10px">
+    <article class="kpi">
+      <span class="kpi__label">模拟企业案例 / CASES</span>
+      <strong class="kpi__value">{{ bank_overview.cases }}</strong>
+      <span class="kpi__note">独立标注 · 反向验证</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">高风险 / 中风险 / 不触发</span>
+      <strong class="kpi__value">{{ bank_overview.grades_expected.get('高', 0) }} / {{ bank_overview.grades_expected.get('中', 0) }} / {{ bank_overview.grades_expected.get('无', 0) }}</strong>
+      <span class="kpi__note">规则命中 · 边界分层</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">事实与业务时点 / FACTS</span>
+      <strong class="kpi__value">{{ bank_overview.rows_by_table.get('personnel_events', 0) }} / {{ bank_overview.rows_by_table.get('time_points', 0) }}</strong>
+      <span class="kpi__note">开闭源事实 · 可信度分级</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">映射 / 规则 / 总行数</span>
+      <strong class="kpi__value">{{ bank_overview.mappings }} / {{ bank_overview.rules }} / {{ bank_overview.row_count }}</strong>
+      <span class="kpi__note">{{ bank_overview.table_count }} 张业务表 · SQLite</span>
+    </article>
+  </div>
+  <p class="hint" style="margin-top:4px">固定 9 段式研判报告、8 个必填告警字段、四条前置假设与六环节传导链路；所有数据均为模拟数据。</p>
+</section>
+{% endif %}
+
+<section class="kpi-row" aria-label="平台指标">
+  <article class="kpi">
+    <span class="kpi__label">SWM 应用本体 / ONTOLOGIES</span>
+    <strong class="kpi__value">{{ stats.ontologies }}</strong>
+    <span class="kpi__note">社会底图 · 任务范式 · 信息表达</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi__label">本体三元组 / TRIPLES</span>
+    <strong class="kpi__value">{{ stats.triples|human_number }}</strong>
+    <span class="kpi__note">本体 + 物化数据</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi__label">逻辑映射 / MAPPINGS</span>
+    <strong class="kpi__value">{{ stats.mappings }}</strong>
+    <span class="kpi__note">SQLite ↔ RDF · {{ stats.rules }} 条规则</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi__label">实体态会话 / SESSIONS</span>
+    <strong class="kpi__value">{{ stats.sessions }}</strong>
+    <span class="kpi__note">{{ stats.messages }} 条消息</span>
+  </article>
+</section>
+
+<section class="panel swm-panel">
+  <div class="panel__head">
+    <div>
+      <p class="panel__eyebrow">SOCIAL WORLD MODEL · 建模框架</p>
+      <h2 class="panel__title">社会世界模型：对社会系统的静态结构与动态过程作整体性刻画</h2>
+      <p class="swm-intro">
+        SWM 以领域知识工程学方法，把社会系统表达为可计算、可追溯的本体：社会底图给出「在哪里」，
+        任务范式定义「解决什么问题」，信息表达规定「知识与事实如何被表达」。三大支柱两两互斥，共同构成模型骨架。
+      </p>
+    </div>
+    <span class="swm-emblem">SWM<em>SOCIAL WORLD MODEL</em></span>
+  </div>
+  <div class="swm-pillars">
+    <article class="swm-card">
+      <span class="swm-card__no">1.1</span>
+      <p class="swm-card__en">SOCIAL BASE MAP</p>
+      <h3>社会底图</h3>
+      <p>全行业、全领域、全层级、全区域构成的公共参照系。任何任务与产品先给出底图四元组，资源库与要素库即被自动剪裁。</p>
+      <span class="swm-card__tag">行业 · 领域 · 层级 · 区域</span>
+    </article>
+    <article class="swm-card swm-card--task">
+      <span class="swm-card__no">1.2</span>
+      <p class="swm-card__en">TASK PARADIGM</p>
+      <h3>任务范式</h3>
+      <p>主动系统与对象系统互作用的基本模式，由主体、行为、客体、时间、空间五要素，以及问题、目标、事实、知识、任务构成。</p>
+      <span class="swm-card__tag">两系统 · 五要素 · 问题—目标—任务</span>
+    </article>
+    <article class="swm-card swm-card--info">
+      <span class="swm-card__no">1.3</span>
+      <p class="swm-card__en">INFORMATION EXPRESSION</p>
+      <h3>信息表达</h3>
+      <p>知识信息（描述性 / 程序性）与事实信息（痕迹 / 填报）的形式—内容统一体，规定信息如何被采集、标引、存储与表达。</p>
+      <span class="swm-card__tag">知识信息 · 事实信息 · 形式属性</span>
+    </article>
+  </div>
+  <p class="swm-foot">
+    <span class="dot dot--teal"></span>
+    SWM 是建模框架；魔方幻影是它在行业数据、本体推理与智能体运行时中的实现载体。
+  </p>
+</section>
+
+<section class="panel dke-panel">
+  <div class="panel__head">
+    <div>
+      <p class="panel__eyebrow">DKE · 8 METHODS</p>
+      <h2 class="panel__title">领域知识工程八种生产方法</h2>
+      <p class="swm-intro">以本体为骨架，把领域知识加工为智能体可直接消费的生产资料；八法既是知识生产流程，也是平台能力的组织方式。</p>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/docs/ontology">查看建模方法 →</a>
+  </div>
+  <div class="dke-grid">
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">01</span><span class="dke-card__en">FORMALIZED COLLECTION</span></div>
+      <h3>形式化搜集</h3>
+      <p>把分散在业务现场、文档与系统中的隐性知识，按统一形式化规范采集为可计算、可追溯的知识源。</p>
+      <span class="dke-card__platform">平台承接 · 本体 / 词表导入</span>
+    </article>
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">02</span><span class="dke-card__en">THEMATIC INDEXING</span></div>
+      <h3>主题化标引</h3>
+      <p>标注信息的形式属性与内容属性，通过关系指引构建通用本体、领域本体、实例三层本体库。</p>
+      <span class="dke-card__platform">平台承接 · 概念检索 / 映射建议</span>
+    </article>
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">03</span><span class="dke-card__en">LOGICAL STORAGE</span></div>
+      <h3>逻辑化存储</h3>
+      <p>以本体骨架组织知识对象与关系，建立信息—数据交错映射，形成可推理、可追溯、可演化的存储结构。</p>
+      <span class="dke-card__platform">平台承接 · SQLite → RDF 物化</span>
+    </article>
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">04</span><span class="dke-card__en">RELATIONAL ANALYSIS</span></div>
+      <h3>关联化分析</h3>
+      <p>以实例与类为对象，在实体关系网络中识别关键链路、异常模式与业务机会。</p>
+      <span class="dke-card__platform">平台承接 · SPARQL / 图谱</span>
+    </article>
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">05</span><span class="dke-card__en">QUANTITATIVE COMPUTING</span></div>
+      <h3>数量化计算</h3>
+      <p>依据两系统五要素梳理指标、搭建模型、设计算法，把业务判断转化为可计算模型。</p>
+      <span class="dke-card__platform">扩展位 · 指标群 / 规则模型</span>
+    </article>
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">06</span><span class="dke-card__en">STRUCTURED EXPRESSION</span></div>
+      <h3>结构化表达</h3>
+      <p>调用模板库与指令库，把本体、实体与业务模型输出为情报、方案与指令等确定性信息。</p>
+      <span class="dke-card__platform">平台承接 · 分析模板 / 报告</span>
+    </article>
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">07</span><span class="dke-card__en">FEEDBACK CONTROL</span></div>
+      <h3>反馈化控制</h3>
+      <p>以运行反馈校正知识与策略，通过偏离判断、归因、方案重制与重新监测不断逼近目标。</p>
+      <span class="dke-card__platform">平台承接 · 推理 / 校验</span>
+    </article>
+    <article class="dke-card">
+      <div class="dke-card__head"><span class="dke-card__no">08</span><span class="dke-card__en">VISUAL PRESENTATION</span></div>
+      <h3>可视化呈现</h3>
+      <p>把复杂本体与业务态势转化为可读视图，辅助跨角色协同与关键决策。</p>
+      <span class="dke-card__platform">平台承接 · 网络图谱</span>
+    </article>
+  </div>
+</section>
+
+<section class="panel rule-example-panel">
+  <div class="panel__head">
+    <div>
+      <p class="panel__eyebrow">RULE STUDIO · 规则是本体模型的一部分</p>
+      <h2 class="panel__title">两个用例的规则示例</h2>
+      <p class="swm-intro">规则与类、关系一起版本化：条件在目标类实例上求值，效果产出风险、预警或标签；对话中由 Agent 调用规则工具，口径变更即时生效。</p>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/rules">打开规则工坊 →</a>
+  </div>
+  <div class="rule-example-grid">
+    <article class="rule-example">
+      <header><span class="tag tag--cyan">用例 01 · 电网设备运维</span><a href="/rules?ontology_id=power-ops">编辑 →</a></header>
+      <div class="rule-example__item">
+        <code>PO_LOAD_HIGH</code>
+        <span class="tag tag--amber">risk · 高</span>
+        <p>目标 Equipment：<b>maxLoadRate ≥ 0.85</b> → 风险等级「高」，证据取最大负载率与缺陷数。</p>
+      </div>
+      <div class="rule-example__item">
+        <code>PO_RECURRING_DEFECT</code>
+        <span class="tag tag--amber">alert · 高</span>
+        <p>目标 Equipment：<b>defectCount ≥ 2</b> → 预警「重复缺陷」，提示核查系统性根因。</p>
+      </div>
+      <div class="rule-example__item">
+        <code>PO_SUPPLIER_CREDIT</code>
+        <span class="tag tag--amber">risk · 高</span>
+        <p>目标 Supplier：<b>creditRating ∈ [C, D, E]</b> → 纳入高风险采购名单。</p>
+      </div>
+    </article>
+    <article class="rule-example rule-example--service">
+      <header><span class="tag tag--violet">用例 02 · 客户服务</span><a href="/rules?ontology_id=customer-service">编辑 →</a></header>
+      <div class="rule-example__item">
+        <code>CS_COMPLAINT_URGENT</code>
+        <span class="tag tag--amber">alert · 高</span>
+        <p>目标 Complaint：<b>priority = 高</b> → 生成高优投诉预警，要求限时响应。</p>
+      </div>
+      <div class="rule-example__item">
+        <code>CS_RESPONSE_SLOW</code>
+        <span class="tag tag--amber">alert · 中</span>
+        <p>目标 Complaint：<b>responseMinutes ≥ 120</b> → 响应超时预警，核查派单与班组调度。</p>
+      </div>
+      <div class="rule-example__item">
+        <code>CS_ASSET_LINKED</code>
+        <span class="tag tag--violet">tag · 低</span>
+        <p>目标 Complaint：<b>relatedAsset exists</b> → 打「关联设备」标签，打通客户声音与设备运维。</p>
+      </div>
+    </article>
+  </div>
+  <p class="swm-foot">
+    <span class="dot dot--violet"></span>
+    规则保存在本体模型中，可试运行、发布为 RDF；智能体对话里可直接问「运行 PO_LOAD_HIGH 看看命中哪些设备」。
+  </p>
+</section>
+
+<section class="panel multi-source-panel">
+  <div class="panel__head">
+    <div>
+      <p class="panel__eyebrow">MULTI-SOURCE FACTS · 多源事实接入</p>
+      <h2 class="panel__title">同一套映射，不只接 SQLite</h2>
+      <p class="swm-intro">网页表格与 JSON API 经过抓取、字段映射和 RDF 物化，进入同一张本体合并图；同步结果缓存后可离线查看，也能被 SPARQL、规则与智能体消费。</p>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/sources">打开多源接入 →</a>
+  </div>
+  <div class="multi-source-grid">
+    {% for item in sources[:4] %}
+    <a class="multi-source-card" href="/sources">
+      <span class="multi-source-card__kind">{{ 'WEB' if item.kind == 'web' else 'API' }}</span>
+      <strong>{{ item.name }}</strong>
+      <small>{{ item.url }}</small>
+      <span class="multi-source-card__meta">{{ item.last_count }} 条 · {{ item.last_triples }} 三元组</span>
+    </a>
+    {% else %}
+    <div class="empty empty--sm">尚无外部数据源，前往「数据源」新增。</div>
+    {% endfor %}
+    <div class="multi-source-card multi-source-card--sqlite">
+      <span class="multi-source-card__kind">SQL</span>
+      <strong>SQLite 业务库</strong>
+      <small>{{ tables|length }} 张表 · {{ tables|sum(attribute='rows') }} 行</small>
+      <span class="multi-source-card__meta">现有 7 条映射</span>
+    </div>
+  </div>
+  <p class="swm-foot">
+    <span class="dot dot--teal"></span>
+    已接入 {{ source_counts.web }} 个网页源、{{ source_counts.api }} 个 API 源，缓存 {{ source_counts.records }} 条事实记录；所有事实都通过本体映射进入图。
+  </p>
+</section>
+
+<section class="panel loops-panel">
+  <div class="panel__head">
+    <div>
+      <p class="panel__eyebrow">TWO LOOPS · 产品生产与商务双闭环</p>
+      <h2 class="panel__title">以 SWM 本体为共同语义底座，贯通生产与商务</h2>
+    </div>
+    <span class="pill"><b>2</b><span>闭环</span></span>
+  </div>
+  <div class="loops">
+    <div class="loop-row">
+      <div class="loop-label"><strong>产品生产闭环</strong><em>PRODUCT PRODUCTION LOOP</em></div>
+      <div class="loop-track">
+        <span class="loop-node">设计</span><i>→</i><span class="loop-node">生成</span><i>→</i><span class="loop-node">开发</span><i>→</i><span class="loop-node">交付</span><i>→</i><span class="loop-node">运维</span>
+      </div>
+    </div>
+    <div class="loop-row">
+      <div class="loop-label"><strong>产品商务闭环</strong><em>COMMERCE LOOP</em></div>
+      <div class="loop-track loop-track--commerce">
+        <span class="loop-node">触达</span><i>→</i><span class="loop-node">引流</span><i>→</i><span class="loop-node">获客</span><i>→</i><span class="loop-node">转换</span><i>→</i><span class="loop-node">签约</span><i>→</i><span class="loop-node">交付</span><i>→</i><span class="loop-node">回款</span><i>→</i><span class="loop-node">复购</span>
+      </div>
+    </div>
+  </div>
+  <p class="swm-foot">
+    <span class="dot dot--violet"></span>
+    当前平台承载知识生产、本体建模与智能体应用；商务闭环可按同一 SWM 建模方法继续扩展。
+  </p>
+</section>
+
+<section class="panel flow-panel">
+  <div class="panel__head">
+    <div>
+      <p class="panel__eyebrow">FROM SWM TO AGENT · 从模型到应用</p>
+      <h2 class="panel__title">从社会世界模型到行业智能体</h2>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/docs/architecture">阅读架构文档</a>
+  </div>
+  <ol class="flow">
+    <li class="flow__step">
+      <span class="flow__no">01</span>
+      <h3>领域知识与词表</h3>
+      <p>形式化搜集、主题化标引，把行业词表、业务文档与制度知识整理为可计算的知识源。</p>
+      <span class="flow__tag">DKE 01–02</span>
+    </li>
+    <li class="flow__step">
+      <span class="flow__no">02</span>
+      <h3>SWM 本体建模</h3>
+      <p>用社会底图、任务范式、信息表达三大支柱建立行业本体，明确对象、关系与约束。</p>
+      <span class="flow__tag">SWM ONTOLOGY</span>
+    </li>
+    <li class="flow__step">
+      <span class="flow__no">03</span>
+      <h3>逻辑化存储与映射</h3>
+      <p>把 SQLite 表、列、外键映射为 RDF，和 SWM 本体合并为可查询的统一图。</p>
+      <span class="flow__tag">SQL → RDF</span>
+    </li>
+    <li class="flow__step">
+      <span class="flow__no">04</span>
+      <h3>关联分析与反馈控制</h3>
+      <p>OWL-RL 推理、业务规则与校验，识别风险、根因与数据质量问题。</p>
+      <span class="flow__tag">DKE 04 · 07</span>
+    </li>
+    <li class="flow__step">
+      <span class="flow__no">05</span>
+      <h3>社会物理实体态对齐</h3>
+      <p>把社会世界中的对象、组织、行为与物理实体态对齐，生成可执行的行业智能体。</p>
+      <span class="flow__tag">ALIGN → AGENT</span>
+    </li>
+  </ol>
+</section>
+
+<div class="home-grid">
+  <div class="home-main">
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">SWM APPLICATION ONTOLOGIES</p>
+          <h2 class="panel__title">SWM 应用本体</h2>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="/ontologies">全部本体 →</a>
+      </div>
+      <div class="onto-cards">
+        {% for item in ontologies %}
+        <a class="onto-card" href="/ontologies?id={{ item.id }}">
+          <div class="onto-card__visual">
+            <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <circle cx="60" cy="60" r="42" stroke="rgba(34,211,238,.16)" stroke-dasharray="2 5"/>
+              <circle cx="60" cy="60" r="28" stroke="rgba(45,212,191,.24)"/>
+              <path d="M60 18 96 39 60 60 24 39Z" stroke="#22d3ee" stroke-width="1.2" opacity=".85"/>
+              <path d="M24 39v30l36 21 36-21V39M60 60v30" stroke="#2dd4bf" stroke-width="1.1" opacity=".7"/>
+              <circle cx="60" cy="18" r="2.4" fill="#67e8f9"/><circle cx="96" cy="39" r="2" fill="#67e8f9"/>
+              <circle cx="60" cy="60" r="2.8" fill="#a78bfa"/><circle cx="24" cy="90" r="2" fill="#67e8f9"/>
+              <circle cx="96" cy="90" r="2" fill="#67e8f9"/><circle cx="60" cy="110" r="2.2" fill="#67e8f9"/>
+            </svg>
+          </div>
+          <div class="onto-card__body">
+            <span class="onto-card__id">SWM APPLICATION · {{ loop.index }}</span>
+            <h3>{{ item.name }}</h3>
+            <p>{{ item.description|truncate(76) }}</p>
+            <div class="onto-card__stats">
+              <span><b>{{ item.triple_count|human_number }}</b> 三元组</span>
+              <span><b>{{ item.class_count }}</b> 类</span>
+              <span><b>{{ item.individual_count }}</b> 个体</span>
+            </div>
+          </div>
+          <span class="onto-card__arrow">↗</span>
+        </a>
+        {% else %}
+        <div class="empty">尚未挂载本体，前往「本体」页上传 SWM 应用本体。</div>
+        {% endfor %}
+      </div>
+      <div class="apps-row">
+        <span class="apps-row__label">应用扩展</span>
+        <span class="chip">电网设备运维</span>
+        <span class="chip">供电客户服务</span>
+        <span class="chip">供应链</span>
+        <span class="chip">政务监管</span>
+        <span class="chip">医疗健康</span>
+        <span class="chip chip--ghost">按同一 SWM 方法扩展</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">PLATFORM · SWM 的实现层</p>
+          <h2 class="panel__title">把建模方法落成本体、数据、推理与智能体</h2>
+        </div>
+      </div>
+      <div class="cap-grid">
+        <article class="cap">
+          <span class="cap__icon">◈</span>
+          <h3>SWM 本体工作台</h3>
+          <p>多本体挂载、词表解析、网络图谱、SPARQL 与一致性校验，承载社会底图与任务范式。</p>
+        </article>
+        <article class="cap">
+          <span class="cap__icon">⇄</span>
+          <h3>逻辑化存储</h3>
+          <p>表 → 类、列 → 属性、外键 → 对象属性；把 SQLite 数据物化为可推理的 RDF。</p>
+        </article>
+        <article class="cap">
+          <span class="cap__icon">∴</span>
+          <h3>关联分析与反馈</h3>
+          <p>OWL-RL 闭包 + 业务规则，输出风险、根因与可解释的证据链。</p>
+        </article>
+        <article class="cap">
+          <span class="cap__icon">◎</span>
+          <h3>实体态对齐与智能体</h3>
+          <p>按问题编排本体上下文，AgentScope 调用保真工具，把实体态对齐到可执行应用。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">START HERE · 接入路径</p>
+          <h2 class="panel__title">把行业知识接入 SWM</h2>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="/docs/samples">查看样例 →</a>
+      </div>
+      <div class="start-grid">
+        <article class="start-step">
+          <span class="start-step__no">01</span>
+          <h3>导入词表与本体</h3>
+          <p>上传领域 .ttl，或用 SWM 词表建立社会底图、任务范式与信息表达。</p>
+          <a class="link-mini" href="/ontologies">去挂载 →</a>
+        </article>
+        <article class="start-step">
+          <span class="start-step__no">02</span>
+          <h3>映射业务数据</h3>
+          <p>把 SQLite 表、字段与外键映射到本体类、数据属性与对象属性。</p>
+          <a class="link-mini" href="/mappings">去映射 →</a>
+        </article>
+        <article class="start-step">
+          <span class="start-step__no">03</span>
+          <h3>对齐实体态</h3>
+          <p>补齐推理与校验后，用本体上下文驱动智能体，扩展具体行业应用。</p>
+          <a class="link-mini" href="/chat">去对话 →</a>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <aside class="home-side">
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">RECENT SESSIONS</p>
+          <h2 class="panel__title">最近会话</h2>
+        </div>
+      </div>
+      <div class="mini-list">
+        {% for item in sessions %}
+        <a class="mini-item" href="/chat/{{ item.id }}">
+          <span class="mini-item__dot"></span>
+          <span class="mini-item__body">
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.message_count }} 条消息 · {{ item.updated_at[5:16] }}</small>
+          </span>
+          <span class="mini-item__arrow">→</span>
+        </a>
+        {% else %}
+        <div class="empty empty--sm">还没有会话。<a href="/chat">开始第一次对话</a></div>
+        {% endfor %}
+      </div>
+      <a class="btn btn--primary btn--block" href="/chat">新建 SWM 会话</a>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">TRY THESE</p>
+          <h2 class="panel__title">试试这样问</h2>
+        </div>
+      </div>
+      <div class="question-list">
+        {% for q in sample_questions %}
+        <a class="question" href="/chat?q={{ q|urlencode }}">
+          <span>“{{ q }}”</span><em>→</em>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">ACTIVITY</p>
+          <h2 class="panel__title">运行轨迹</h2>
+        </div>
+      </div>
+      <div class="timeline">
+        {% for item in activity %}
+        <div class="timeline__item">
+          <span class="timeline__dot"></span>
+          <div>
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.created_at[5:16] }} · {{ item.kind }}</small>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty empty--sm">暂无运行记录。</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <p class="panel__eyebrow">RUNTIME</p>
+          <h2 class="panel__title">运行状态</h2>
+        </div>
+      </div>
+      <div class="status-card">
+        <div class="meta-row"><span>模型</span><b>{{ llm.model if llm.configured else '离线分析' }}</b></div>
+        <div class="meta-row"><span>SWM 本体</span><b>{{ stats.ontologies }} 个</b></div>
+        <div class="meta-row"><span>DKE 方法</span><b>8 种</b></div>
+        <div class="meta-row"><span>规则</span><b>{{ stats.rules }} 条</b></div>
+        <div class="meta-row"><span>数据底座</span><b>{{ tables|length }} 表 / {{ tables|sum(attribute='rows') }} 行</b></div>
+        <a class="btn btn--ghost btn--sm btn--block" href="/settings">打开运行设置</a>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if risk_dashboard %}<script src="{{ url_for('static', path='js/risk.js') }}?v={{ asset_version }}" defer></script>{% endif %}
+{% endblock %}

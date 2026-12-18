@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}设置 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-settings{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">SETTINGS · 运行配置</p>
+    <h1 class="page-title">模型与<span class="grad-text">运行时</span></h1>
+    <p class="page-sub">配置 OpenAI 兼容模型；未配置时平台自动进入离线本体分析模式，功能仍可演示。</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+  <section class="panel settings-card">
+    <div class="panel__head">
+      <div><p class="panel__eyebrow">LLM</p><h2 class="panel__title">模型接入</h2></div>
+      <span class="tag {% if config.configured %}tag--green{% else %}tag--amber{% endif %}" id="llm-state">{{ '已配置' if config.configured else '离线模式' }}</span>
+    </div>
+    <form id="llm-form" class="settings-form">
+      <label class="field">
+        <span>服务商</span>
+        <select id="provider">
+          {% for preset in config.presets %}
+          <option value="{{ preset.id }}" {% if config.provider == preset.id %}selected{% endif %}>{{ preset.label }}</option>
+          {% endfor %}
+        </select>
+        <small id="provider-note"></small>
+      </label>
+      <div class="form-grid form-grid--2">
+        <label class="field"><span>Base URL</span><input id="base-url" type="text" value="{{ config.base_url }}" placeholder="https://api.deepseek.com/v1"></label>
+        <label class="field"><span>模型</span><input id="model" type="text" value="{{ config.model }}" placeholder="deepseek-chat"></label>
+      </div>
+      <label class="field">
+        <span>API Key</span>
+        <input id="api-key" type="password" autocomplete="new-password" placeholder="{{ config.api_key_masked or 'sk-...' }}">
+        <small>留空则保留现有 Key；Key 仅保存在本地 SQLite，不返回给前端。</small>
+      </label>
+      <div class="form-grid form-grid--2">
+        <label class="field"><span>温度 / Temperature</span><input id="temperature" type="number" min="0" max="2" step="0.1" value="{{ config.temperature }}"></label>
+        <label class="field"><span>最大输出 / Max tokens</span><input id="max-tokens" type="number" min="64" max="32768" step="64" value="{{ config.max_tokens }}"></label>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">保存配置</button>
+        <button type="button" class="btn" id="test-llm">测试连接</button>
+        <span class="form-status" id="llm-status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel settings-card">
+    <div class="panel__head">
+      <div><p class="panel__eyebrow">RUNTIME</p><h2 class="panel__title">运行时信息</h2></div>
+    </div>
+    <dl class="meta-list">
+      <div><dt>AgentScope</dt><dd id="agentscope-version">检测中…</dd></div>
+      <div><dt>平台数据库</dt><dd class="mono">{{ db_path }}</dd></div>
+      <div><dt>演示数据库</dt><dd class="mono">{{ demo_db }}</dd></div>
+      <div><dt>本体目录</dt><dd class="mono">{{ ontology_dir }}</dd></div>
+      <div><dt>上下文预算</dt><dd>{{ context_budget }} 字符</dd></div>
+      <div><dt>最大推理轮次</dt><dd>{{ max_iters }}</dd></div>
+      <div><dt>API 文档</dt><dd><a class="link" href="/api/docs" target="_blank" rel="noopener">/api/docs</a></dd></div>
+    </dl>
+    <div class="settings-note">
+      <h3>模型不可用时</h3>
+      <p>对话会自动回退到「离线本体分析」：用 SQLite 与本体上下文生成确定性答案，并在回答中标注。配置模型后，AgentScope ReAct 将接管工具调用与流式推理。</p>
+    </div>
+  </section>
+
+  <section class="panel settings-card settings-card--wide">
+    <div class="panel__head">
+      <div><p class="panel__eyebrow">ENVIRONMENT</p><h2 class="panel__title">环境变量与数据路径</h2></div>
+    </div>
+    <div class="env-grid">
+      <div class="env-item"><code>PHANTOM_PORT</code><span>默认 8010</span></div>
+      <div class="env-item"><code>PHANTOM_DB_PATH</code><span>平台 SQLite 路径</span></div>
+      <div class="env-item"><code>PHANTOM_DEMO_DB</code><span>演示数据 SQLite 路径</span></div>
+      <div class="env-item"><code>PHANTOM_ONTOLOGY_DIR</code><span>本体文件目录</span></div>
+      <div class="env-item"><code>PHANTOM_CONTEXT_BUDGET</code><span>上下文默认字符预算</span></div>
+      <div class="env-item"><code>PHANTOM_AUTO_SEED</code><span>1/0，是否自动初始化示例</span></div>
+    </div>
+    <p class="hint">更多说明见 <code>docs/开发指南.md</code> 与 <code>docs/部署.md</code>。</p>
+  </section>
+</div>
+
+<script id="settings-bootstrap" type="application/json">
+{{ {
+  "config": config,
+  "contextBudget": context_budget,
+  "maxIters": max_iters
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/settings.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}本体 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-ontology{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">ONTOLOGY STUDIO · 本体工作台</p>
+    <h1 class="page-title">本体<span class="grad-text">工作台</span></h1>
+    <p class="page-sub">版本化挂载 .ttl / .owl，浏览语义网络与实体，执行 SPARQL、OWL-RL 推理与数据质量校验。</p>
+  </div>
+  <div class="page-head__actions">
+    {% if current and active_version %}
+    <button class="btn btn--ghost" id="edit-active-version">✎ 编辑当前版本</button>
+    <button class="btn btn--ghost" id="open-version-upload">＋ 上传新版本</button>
+    {% endif %}
+    <button class="btn btn--primary" id="open-upload">＋ 挂载新本体</button>
+  </div>
+</div>
+
+<div class="onto-layout">
+  <aside class="onto-side panel">
+    <div class="panel__head panel__head--tight">
+      <div><p class="panel__eyebrow">MOUNTED</p><h2 class="panel__title">本体列表</h2></div>
+      <span class="pill"><b>{{ ontologies|length }}</b></span>
+    </div>
+    <div class="onto-list">
+      {% for item in ontologies %}
+      <a class="onto-item {% if current and item.id == current.id %}is-active{% endif %}" href="/ontologies?id={{ item.id }}">
+        <span class="onto-item__ring"></span>
+        <span class="onto-item__body">
+          <strong>{{ item.name }}</strong>
+          <small>{{ item.id }}{% if item.active_version %} · {{ item.active_version }}{% endif %}</small>
+          <span class="onto-item__stats">{{ item.triple_count }} 三元组 · {{ item.class_count }} 类</span>
+        </span>
+      </a>
+      {% else %}
+      <div class="empty empty--sm">尚未挂载本体。</div>
+      {% endfor %}
+    </div>
+    <div class="onto-side__foot">
+      <div class="meta-row"><span>数据映射</span><b>{{ mapping_count }}</b></div>
+      <div class="meta-row"><span>上下文预算</span><b>{{ default_budget }} 字符</b></div>
+      {% if current %}
+      <button class="btn btn--danger btn--sm btn--block" id="delete-ontology" data-id="{{ current.id }}">移除当前本体</button>
+      {% endif %}
+    </div>
+  </aside>
+
+  {% if current %}
+  <section class="onto-main panel" data-ontology-id="{{ current.id }}">
+    <header class="onto-head">
+      <div>
+        <p class="panel__eyebrow">{{ current.id }} · {{ current.format|upper }} · 当前版本 {{ current.active_version or (active_version.version if active_version else '—') }}</p>
+        <h2 class="onto-head__title">{{ current.name }}</h2>
+        <p class="onto-head__desc">{{ current.description }}</p>
+      </div>
+      <div class="onto-head__stats">
+        <div><b>{{ current.triple_count|human_number }}</b><span>三元组</span></div>
+        <div><b>{{ current.class_count }}</b><span>类</span></div>
+        <div><b>{{ current.object_property_count }}</b><span>对象属性</span></div>
+        <div><b>{{ current.datatype_property_count }}</b><span>数据属性</span></div>
+        <div><b>{{ current.individual_count }}</b><span>个体</span></div>
+      </div>
+    </header>
+
+    <section class="onto-versions" id="version-section" aria-label="本体版本管理">
+      <div class="onto-versions__head">
+        <div>
+          <p class="panel__eyebrow">VERSION CONTROL · 版本管理</p>
+          <h3>本体版本</h3>
+          <p class="onto-versions__hint">每个版本独立保存 TTL；激活后，图谱、检索、SPARQL、推理、校验、映射与智能体上下文立即切换到该版本。映射关系保存在本体族上，按类/属性 IRI 与版本对齐。</p>
+        </div>
+        <div class="onto-versions__actions">
+          {% if current.id in ['power-ops', 'customer-service'] %}
+          <button class="btn btn--ghost btn--sm" id="sync-seed-sources" title="重新读取 app/seed 中内置 TTL 的变更">同步内置 TTL</button>
+          {% endif %}
+          <button class="btn btn--primary btn--sm" id="open-version-upload-top">＋ 上传新版本</button>
+        </div>
+      </div>
+      <div class="table-wrap version-table-wrap">
+        <table class="version-table">
+          <thead>
+            <tr>
+              <th>版本</th>
+              <th>名称 / 说明</th>
+              <th>文件</th>
+              <th>规模</th>
+              <th>创建时间</th>
+              <th class="version-table__actions">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in versions %}
+            <tr class="{% if v.is_active %}is-active{% endif %}">
+              <td>
+                <div class="version-cell">
+                  <span class="version-tag">{{ v.version }}</span>
+                  {% if v.is_active %}<span class="tag tag--cyan">当前</span>{% endif %}
+                </div>
+                {% if v.version_info %}<small class="version-ttl">TTL {{ v.version_info }}</small>{% endif %}
+              </td>
+              <td>
+                <strong class="version-name">{{ v.name }}</strong>
+                <p class="version-notes">{{ v.notes or v.description or '（无版本说明）' }}</p>
+                {% if v.source %}<small class="version-source">{{ v.source }}</small>{% endif %}
+              </td>
+              <td><span class="file-chip" title="{{ v.file_name }}">{{ v.file_name }}</span></td>
+              <td class="version-scale">
+                <span class="mono">{{ v.class_count }}</span> 类 · <span class="mono">{{ v.object_property_count }}</span> 关系<br>
+                <span class="mono">{{ v.triple_count|human_number }}</span> 三元组 · <span class="mono">{{ v.individual_count }}</span> 个体
+              </td>
+              <td class="version-created">
+                <span>{{ v.created_at[:16]|replace('T', ' ') if v.created_at else '—' }}</span>
+              </td>
+              <td>
+                <div class="version-actions">
+                  {% if not v.is_active %}<button class="btn btn--ghost btn--sm" data-activate-version="{{ v.id }}" data-version-label="{{ v.version }}">激活</button>{% endif %}
+                  <button class="btn btn--ghost btn--sm" data-edit-version="{{ v.id }}" data-version-label="{{ v.version }}">编辑</button>
+                  {% if not v.is_active %}<button class="btn btn--ghost btn--sm" data-compare-version="{{ v.id }}" data-version-label="{{ v.version }}">对比</button>{% endif %}
+                  <button class="btn btn--ghost btn--sm" data-clone-version="{{ v.id }}" data-version-label="{{ v.version }}">派生</button>
+                  <a class="btn btn--ghost btn--sm" href="/api/ontologies/{{ current.id }}/versions/{{ v.id }}/download">下载</a>
+                  {% if not v.is_active %}<button class="btn btn--danger btn--sm" data-delete-version="{{ v.id }}" data-version-label="{{ v.version }}">删除</button>{% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6"><div class="empty empty--sm">尚未登记版本。上传 TTL 后会自动生成初始版本。</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab is-active" data-tab="graph" role="tab">网络图谱</button>
+      <button class="tab" data-tab="concepts" role="tab">实体浏览</button>
+      <button class="tab" data-tab="relations" role="tab">关系浏览</button>
+      <button class="tab" data-tab="sparql" role="tab">SPARQL</button>
+      <button class="tab" data-tab="reason" role="tab">推理</button>
+      <button class="tab" data-tab="validate" role="tab">校验</button>
+    </div>
+
+    <div class="tab-panel is-active" data-panel="graph">
+      <div class="graph-toolbar">
+        <label class="search-box">
+          <span>⌕</span>
+          <input id="graph-search" type="search" placeholder="搜索实体，例如：科技金融中心 / 专利 / 变压器">
+        </label>
+        <label class="mini-field"><span>节点上限</span><input id="graph-limit" type="range" min="40" max="400" step="20" value="180"><b id="graph-limit-value">180</b></label>
+        <label class="check"><input type="checkbox" id="graph-data" checked> 含映射数据</label>
+        <label class="check"><input type="checkbox" id="graph-individuals" checked> 显示个体</label>
+        <button class="btn btn--ghost btn--sm" id="graph-fit">适配</button>
+      </div>
+      <div class="graph-stage">
+        <canvas id="onto-graph" aria-label="本体网络图谱"></canvas>
+        <div class="graph-view-controls" role="group" aria-label="图谱视图控制">
+          <button type="button" class="graph-view-btn" id="graph-zoom-in" title="放大" aria-label="放大">＋</button>
+          <button type="button" class="graph-view-btn" id="graph-zoom-out" title="缩小" aria-label="缩小">－</button>
+          <button type="button" class="graph-view-btn" id="graph-fit-inline" title="适配视图" aria-label="适配视图">适配</button>
+          <button type="button" class="graph-view-btn" id="graph-fullscreen" title="全屏查看本体图谱" aria-label="全屏查看本体图谱" aria-pressed="false">全屏</button>
+        </div>
+        <div class="graph-legend">
+          <span><i class="dot dot--class"></i>类</span>
+          <span><i class="dot dot--inst"></i>个体</span>
+          <span><i class="line line--sub"></i>subClassOf</span>
+          <span><i class="line line--obj"></i>对象属性</span>
+          <span><i class="line line--rel"></i>关系</span>
+          <span><i class="line line--type"></i>rdf:type</span>
+        </div>
+        <div class="graph-hint" id="graph-hint">拖拽节点 · 滚轮缩放 · 点击查看概念</div>
+        <div class="graph-loading" id="graph-loading"><span class="spinner"></span>正在构建图谱…</div>
+      </div>
+      <div class="graph-detail" id="graph-detail">
+        <div class="empty empty--sm">点击图谱节点或搜索概念，查看定义、上下位与属性。</div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="concepts">
+      <div class="concept-layout">
+        <div class="concept-search">
+          <div class="entity-kind-tabs" role="tablist" aria-label="实体类型">
+            <button type="button" class="entity-kind-tab is-active" data-kind="classes">概念类</button>
+            <button type="button" class="entity-kind-tab" data-kind="object_properties">关系</button>
+            <button type="button" class="entity-kind-tab" data-kind="datatype_properties">数据属性</button>
+            <button type="button" class="entity-kind-tab" data-kind="individuals">个体</button>
+          </div>
+          <div class="entity-search-row">
+            <label class="search-box"><span>⌕</span><input id="concept-search" type="search" placeholder="按名称、标签、注释或 IRI 检索"></label>
+            <span class="pill" id="concept-total">—</span>
+          </div>
+          <div class="concept-results" id="concept-results"><div class="empty empty--sm">选择实体类型查看。</div></div>
+        </div>
+        <div class="concept-detail" id="concept-detail">
+          <div class="empty empty--sm">选择一个概念查看详情。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="relations">
+      <div class="relation-toolbar">
+        <label class="search-box"><span>⌕</span><input id="relation-search" type="search" placeholder="搜索关系，例如：科技金融中心 / 承担任务 / 关键人员"></label>
+        <span class="pill" id="relation-total">—</span>
+      </div>
+      <div class="table-wrap relation-table-wrap">
+        <table class="relation-table">
+          <thead>
+            <tr><th>源概念</th><th>关系</th><th>目标概念</th></tr>
+          </thead>
+          <tbody id="relation-rows">
+            <tr><td colspan="3"><div class="empty empty--sm">切换到本页查看当前激活本体的对象关系断言。</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint relation-hint">这里展示当前激活本体中已显式声明的对象属性断言，包括关系表落入的概念级关系和个体事实关系；同一份关系表仍保留 OWL 类约束用于推理。</p>
+      <p class="hint relation-hint">《行为、客体、时间和空间_关系.xlsx》是分类层级，已以 rdfs:subClassOf 写入本体，并在语义网络中显示为子类连线。</p>
+    </div>
+
+    <div class="tab-panel" data-panel="sparql">
+      <div class="sparql-layout">
+        <div class="sparql-editor">
+          <div class="editor__head"><span>SPARQL · 只读</span><button class="btn btn--ghost btn--sm" id="sparql-example">插入示例</button></div>
+          <textarea id="sparql-input" spellcheck="false">PREFIX rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt;
+PREFIX rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt;
+PREFIX owl: &lt;http://www.w3.org/2002/07/owl#&gt;
+SELECT ?类 ?标签 WHERE {
+  ?类 a owl:Class ; rdfs:label ?标签 .
+} ORDER BY ?标签 LIMIT 20</textarea>
+          <div class="editor__actions">
+            <button class="btn btn--primary" id="sparql-run">执行查询 <span class="btn__arrow">→</span></button>
+            <span class="editor__hint" id="sparql-status">仅允许 SELECT / ASK</span>
+          </div>
+        </div>
+        <div class="sparql-result" id="sparql-result"><div class="empty empty--sm">查询结果会显示在这里。</div></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="reason">
+      <div class="reason-head">
+        <div>
+          <h3>可解释推理</h3>
+          <p>OWL-RL 闭包补齐子类类型与逆属性；如本体配置了业务规则，会在当前本体 + 物化映射数据上执行可解释规则评估。</p>
+        </div>
+        <div class="reason-actions">
+          <label class="check"><input type="checkbox" id="reason-owlrl" checked> 启用 OWL-RL</label>
+          <button class="btn btn--primary" id="reason-run">开始推理</button>
+        </div>
+      </div>
+      <div id="reason-result"><div class="empty empty--sm">点击「开始推理」运行。</div></div>
+    </div>
+
+    <div class="tab-panel" data-panel="validate">
+      <div class="reason-head">
+        <div>
+          <h3>一致性校验</h3>
+          <p>检查类/属性完整性、domain / range、互不相交类、标签与孤立类。</p>
+        </div>
+        <button class="btn btn--primary" id="validate-run">运行校验</button>
+      </div>
+      <div id="validate-result"><div class="empty empty--sm">点击「运行校验」开始。</div></div>
+    </div>
+  </section>
+  {% else %}
+  <section class="onto-main panel">
+    <div class="empty empty--lg">
+      <span class="empty__icon">◈</span>
+      <h2>尚未挂载本体</h2>
+      <p>上传一份 Turtle 文件开始。没有现成文件？可以导入 <code>app/seed/power_ops.ttl</code> 示例。</p>
+      <button class="btn btn--primary" id="open-upload-empty">挂载 .ttl</button>
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<dialog class="modal" id="upload-dialog">
+  <form class="modal__body" id="upload-form">
+    <div class="modal__head">
+      <div><p class="panel__eyebrow">MOUNT ONTOLOGY</p><h2>挂载新本体</h2></div>
+      <button type="button" class="icon-btn" data-close-dialog>×</button>
+    </div>
+    <label class="field">
+      <span>本体文件</span>
+      <input type="file" name="file" accept=".ttl,.turtle,.owl,.rdf,.xml,.nt,.n3,.jsonld" required>
+      <small>支持 Turtle / RDF-XML / N-Triples / N3 / JSON-LD，单文件不超过 12 MB。创建后可继续上传该本体的新版本。</small>
+    </label>
+    <label class="field"><span>显示名称（可选）</span><input type="text" name="name" placeholder="例如：城市电网设备运维本体"></label>
+    <label class="field"><span>描述（可选）</span><textarea name="description" rows="2" placeholder="这份本体覆盖哪些概念与用途？"></textarea></label>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" data-close-dialog>取消</button>
+      <button type="submit" class="btn btn--primary">解析并挂载</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal modal--wide" id="action-dialog">
+  <form class="modal__body" id="action-form">
+    <div class="modal__head">
+      <div><p class="panel__eyebrow" id="action-eyebrow">ONTOLOGY VERSION</p><h2 id="action-title">本体版本</h2></div>
+      <button type="button" class="icon-btn" data-close-action>×</button>
+    </div>
+    <div class="action-body" id="action-body"></div>
+    <div class="modal__actions" id="action-footer">
+      <button type="button" class="btn btn--ghost" data-close-action>取消</button>
+      <button type="submit" class="btn btn--primary" id="action-submit">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script id="ontology-bootstrap" type="application/json">
+{{ {
+  "current": current,
+  "ontologies": ontologies,
+  "versions": versions
+} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/graph.js') }}" defer></script>
+<script src="{{ url_for('static', path='js/ontologies.js') }}" defer></script>
+{% endblock %}

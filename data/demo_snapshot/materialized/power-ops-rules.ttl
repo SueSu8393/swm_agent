@@ -1,0 +1,121 @@
+@prefix phantom-rule: <urn:phantom:rule#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+phantom-rule:PO_CAUSE_OVERLOAD a phantom-rule:Rule ;
+    rdfs:label "过载成因标签" ;
+    phantom-rule:conditionJson "{\"field\": \"causeCategory\", \"op\": \"eq\", \"value\": \"过载运行\"}" ;
+    phantom-rule:effectJson "{\"type\": \"tag\", \"tag\": \"过载成因\", \"category\": \"缺陷成因\", \"color\": \"#FBBF24\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"缺陷成因\", \"field\": \"causeCategory\"}, {\"label\": \"设备\", \"field\": \"equipment\"}]" ;
+    phantom-rule:ruleCategory "tag" ;
+    phantom-rule:ruleCode "PO_CAUSE_OVERLOAD" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 40 ;
+    phantom-rule:ruleSeverity "低" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Defect> .
+
+phantom-rule:PO_DEFECT_HIGH a phantom-rule:Rule ;
+    rdfs:label "高危缺陷" ;
+    phantom-rule:conditionJson "{\"field\": \"severity\", \"op\": \"eq\", \"value\": \"高\"}" ;
+    phantom-rule:effectJson "{\"type\": \"alert\", \"title\": \"高危缺陷：{label}\", \"summary\": \"缺陷严重度为高，关联设备为 {equipment}。\", \"advice\": \"优先安排消缺，并检查同类设备。\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"严重度\", \"field\": \"severity\"}, {\"label\": \"设备\", \"field\": \"equipment\"}]" ;
+    phantom-rule:ruleCategory "alert" ;
+    phantom-rule:ruleCode "PO_DEFECT_HIGH" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 10 ;
+    phantom-rule:ruleSeverity "高" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Defect> .
+
+phantom-rule:PO_LOAD_HIGH a phantom-rule:Rule ;
+    rdfs:label "主变过载风险" ;
+    phantom-rule:conditionJson "{\"field\": \"maxLoadRate\", \"op\": \"gte\", \"value\": 0.85}" ;
+    phantom-rule:effectJson "{\"type\": \"risk_level\", \"field\": \"riskLevel\", \"value\": \"高\", \"reason\": \"最大负载率 {maxLoadRate} ≥ 0.85\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"最大负载率\", \"field\": \"maxLoadRate\"}, {\"label\": \"缺陷数\", \"field\": \"defectCount\"}]" ;
+    phantom-rule:ruleCategory "risk" ;
+    phantom-rule:ruleCode "PO_LOAD_HIGH" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 10 ;
+    phantom-rule:ruleSeverity "高" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Equipment> .
+
+phantom-rule:PO_LOAD_MEDIUM a phantom-rule:Rule ;
+    rdfs:label "重载关注" ;
+    phantom-rule:conditionJson "{\"field\": \"maxLoadRate\", \"op\": \"gte\", \"value\": 0.7}" ;
+    phantom-rule:effectJson "{\"type\": \"risk_level\", \"field\": \"riskLevel\", \"value\": \"中\", \"reason\": \"最大负载率 {maxLoadRate} ≥ 0.70，进入关注区间\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"最大负载率\", \"field\": \"maxLoadRate\"}]" ;
+    phantom-rule:ruleCategory "risk" ;
+    phantom-rule:ruleCode "PO_LOAD_MEDIUM" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 20 ;
+    phantom-rule:ruleSeverity "中" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Equipment> .
+
+phantom-rule:PO_RECURRING_DEFECT a phantom-rule:Rule ;
+    rdfs:label "重复缺陷预警" ;
+    phantom-rule:conditionJson "{\"field\": \"defectCount\", \"op\": \"gte\", \"value\": 2}" ;
+    phantom-rule:effectJson "{\"type\": \"alert\", \"title\": \"{label} 关联缺陷 {defectCount} 条\", \"summary\": \"同一设备重复出现缺陷，可能存在系统性根因。\", \"advice\": \"核查缺陷成因与检修记录，安排专项检修。\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"缺陷数\", \"field\": \"defectCount\"}, {\"label\": \"高危缺陷数\", \"field\": \"highSeverityDefectCount\"}]" ;
+    phantom-rule:ruleCategory "alert" ;
+    phantom-rule:ruleCode "PO_RECURRING_DEFECT" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 15 ;
+    phantom-rule:ruleSeverity "高" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Equipment> .
+
+phantom-rule:PO_SUPPLIER_CREDIT a phantom-rule:Rule ;
+    rdfs:label "低信用供应商" ;
+    phantom-rule:conditionJson "{\"field\": \"creditRating\", \"op\": \"in\", \"value\": [\"C\", \"D\", \"E\"]}" ;
+    phantom-rule:effectJson "{\"type\": \"risk_level\", \"field\": \"creditRating\", \"value\": \"高\", \"reason\": \"供应商信用评级为 {creditRating}\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"信用评级\", \"field\": \"creditRating\"}]" ;
+    phantom-rule:ruleCategory "risk" ;
+    phantom-rule:ruleCode "PO_SUPPLIER_CREDIT" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 20 ;
+    phantom-rule:ruleSeverity "高" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Supplier> .
+
+phantom-rule:PO_TEMP_HIGH a phantom-rule:Rule ;
+    rdfs:label "设备温度异常" ;
+    phantom-rule:conditionJson "{\"field\": \"maxTemperatureC\", \"op\": \"gte\", \"value\": 80}" ;
+    phantom-rule:effectJson "{\"type\": \"alert\", \"title\": \"{label} 温度达到 {maxTemperatureC}℃\", \"summary\": \"量测温度超过 80℃，需排查冷却与负载。\", \"advice\": \"检查冷却器、油温与负载率，必要时降负荷。\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"最高温度\", \"field\": \"maxTemperatureC\"}, {\"label\": \"最大负载率\", \"field\": \"maxLoadRate\"}]" ;
+    phantom-rule:ruleCategory "alert" ;
+    phantom-rule:ruleCode "PO_TEMP_HIGH" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 25 ;
+    phantom-rule:ruleSeverity "中" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Equipment> .
+
+phantom-rule:PO_TRANSFORMER_CAPACITY a phantom-rule:Rule ;
+    rdfs:label "主变容量与负载不匹配" ;
+    phantom-rule:conditionJson "{\"all\": [{\"field\": \"maxLoadRate\", \"op\": \"gte\", \"value\": 0.9}, {\"field\": \"ratedCapacityMva\", \"op\": \"lte\", \"value\": 60}]}" ;
+    phantom-rule:effectJson "{\"type\": \"risk_level\", \"field\": \"riskLevel\", \"value\": \"中\", \"reason\": \"容量 {ratedCapacityMva} MVA、最大负载率 {maxLoadRate}\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"额定容量\", \"field\": \"ratedCapacityMva\"}, {\"label\": \"最大负载率\", \"field\": \"maxLoadRate\"}]" ;
+    phantom-rule:ruleCategory "risk" ;
+    phantom-rule:ruleCode "PO_TRANSFORMER_CAPACITY" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 35 ;
+    phantom-rule:ruleSeverity "中" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#Transformer> .
+
+phantom-rule:PO_WORK_ORDER_OVERDUE a phantom-rule:Rule ;
+    rdfs:label "检修工单逾期" ;
+    phantom-rule:conditionJson "{\"field\": \"overdueDays\", \"op\": \"gte\", \"value\": 1}" ;
+    phantom-rule:effectJson "{\"type\": \"alert\", \"title\": \"工单逾期 {overdueDays} 天：{label}\", \"summary\": \"计划完成日期已过且工单仍未关闭。\", \"advice\": \"确认现场进度，必要时升级为临时检修。\"}" ;
+    phantom-rule:evidenceJson "[{\"label\": \"逾期天数\", \"field\": \"overdueDays\"}, {\"label\": \"状态\", \"field\": \"status\"}]" ;
+    phantom-rule:ruleCategory "alert" ;
+    phantom-rule:ruleCode "PO_WORK_ORDER_OVERDUE" ;
+    phantom-rule:ruleEnabled true ;
+    phantom-rule:rulePriority 30 ;
+    phantom-rule:ruleSeverity "中" ;
+    phantom-rule:ruleSource "swm 电网设备运维用例" ;
+    phantom-rule:ruleTarget <https://phantom.example/ontology/power#WorkOrder> .
+

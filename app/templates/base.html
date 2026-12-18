@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE.name }} · {{ SITE.subtitle }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ SITE.name }}：以社会世界模型（SWM）建模行业世界，扩展各类智能体应用。挂载 .ttl 本体，映射 SQLite 数据，执行可解释推理与本体感知分析。{% endblock %}">
+  <meta name="theme-color" content="#030711">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='img/logo.svg') }}">
+  <script>
+    try {
+      if (localStorage.getItem("phantom.sidebar.collapsed") === "1") {
+        document.documentElement.dataset.sidebar = "collapsed";
+      }
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/theme.css') }}?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/pages.css') }}?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/shell.css') }}?v={{ asset_version }}">
+  {% block styles %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <canvas id="bg-particles" class="bg-particles" aria-hidden="true"></canvas>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="bg-aurora__blob bg-aurora__blob--cyan"></span>
+    <span class="bg-aurora__blob bg-aurora__blob--violet"></span>
+    <span class="bg-aurora__blob bg-aurora__blob--teal"></span>
+  </div>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="M3.5 10.7 12 3.7l8.5 7"/><path d="M5.6 9.3V20h12.8V9.3"/><path d="M9.6 20v-5.6h4.8V20"/>
+    </symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24">
+      <rect x="4" y="7.5" width="16" height="12.5" rx="4"/><path d="M12 7.5V4.2"/><circle cx="12" cy="3" r="1.25"/>
+      <circle cx="9" cy="13" r="1.05" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1.05" fill="currentColor" stroke="none"/>
+      <path d="M9.2 16.6c1.7.9 3.9.9 5.6 0"/><path d="M4 12.5H2.4M21.6 12.5H20"/>
+    </symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24">
+      <path d="M12 2.8 20 7.3v9.4L12 21.2 4 16.7V7.3z"/><path d="m4.2 7.4 7.8 4.3 7.8-4.3M12 11.7v9.3"/>
+    </symbol>
+    <symbol id="i-concept" viewBox="0 0 24 24">
+      <circle cx="12" cy="5" r="2.4"/><circle cx="5.2" cy="17.6" r="2.4"/><circle cx="18.8" cy="17.6" r="2.4"/>
+      <path d="M10.3 7.1 7.2 15.5M13.7 7.1l3.1 8.4M7.6 17.6h8.8"/>
+    </symbol>
+    <symbol id="i-route" viewBox="0 0 24 24">
+      <circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/>
+      <path d="M8.4 19H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h5.6"/>
+    </symbol>
+    <symbol id="i-mapping" viewBox="0 0 24 24">
+      <path d="M4 8h15m0 0-3.4-3.4M19 8l-3.4 3.4M20 16H5m0 0 3.4-3.4M5 16l3.4 3.4"/>
+      <circle cx="3.6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="20.4" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-data" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="3"/>
+      <path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/><path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>
+    </symbol>
+    <symbol id="i-sources" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+      <path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path d="M4 6h8M16 6h4M4 12h3M11 12h9M4 18h10M18 18h2"/>
+      <circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>
+    </symbol>
+    <symbol id="i-users" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c.4-3.7 2.7-5.8 6.2-5.8s5.8 2.1 6.2 5.8"/>
+      <path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.3 14.6c2.1.6 3.4 2.4 3.8 5.1"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 19.5 6v5.6c0 4.6-2.9 7.8-7.5 9.4-4.6-1.6-7.5-4.8-7.5-9.4V6z"/>
+      <path d="m8.6 12.1 2.2 2.2 4.5-4.6"/>
+    </symbol>
+    <symbol id="i-docs" viewBox="0 0 24 24">
+      <path d="M6.5 3.5h7l4 4V20a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/>
+      <path d="M13.5 3.5v4h4M9 12h6M9 15.5h6M9 8.5h2"/>
+    </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24">
+      <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"/>
+      <path d="M14.5 8 19 12l-4.5 4M19 12H9"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m17.5 17-5-5 5-5M11.5 17l-5-5 5-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  </svg>
+
+  <div class="app-layout">
+    <aside class="app-sidebar" id="app-sidebar">
+      <div class="app-sidebar__head">
+        <a class="brand" href="/" aria-label="{{ SITE.name }} 首页">
+          <span class="brand__tile">
+            <canvas class="brand__cube" id="brand-cube" aria-hidden="true"></canvas>
+            <img class="brand__logo" src="{{ url_for('static', path='img/logo.svg') }}" alt="{{ SITE.name }} Logo" width="34" height="34">
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">{{ SITE.name }}</span>
+            <span class="brand__sub">{{ SITE.subtitle }}</span>
+          </span>
+        </a>
+        <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="true" aria-label="收起侧栏" title="收起侧栏">
+          <svg class="nav-icon sidebar-toggle__icon sidebar-toggle__collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-collapse"></use></svg>
+          <svg class="nav-icon sidebar-toggle__icon sidebar-toggle__close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav" aria-label="主导航">
+        {% for item in navigation %}
+          {% if item.children %}
+            {% set ns = namespace(group_active=false) %}
+            {% for child in item.children %}
+              {% if active == child.key %}{% set ns.group_active = true %}{% endif %}
+            {% endfor %}
+            <div class="sidebar-group is-open{% if ns.group_active %} has-active{% endif %}" data-sidebar-group data-group="{{ item.key }}">
+              <button class="sidebar-group__toggle" type="button" aria-expanded="true" aria-controls="sidebar-group-{{ item.key }}" aria-label="{{ item.label }}" title="{{ item.label }}">
+                <span class="sidebar-link__icon">
+                  <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-{{ item.icon }}"></use></svg>
+                </span>
+                <span class="sidebar-link__text">
+                  <span class="sidebar-link__label">{{ item.label }}</span>
+                  <em>{{ item.en }}</em>
+                </span>
+                <svg class="nav-icon sidebar-group__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"></use></svg>
+              </button>
+              <div class="sidebar-group__items" id="sidebar-group-{{ item.key }}">
+                <div class="sidebar-group__inner">
+                  <div class="sidebar-group__list">
+                    {% for child in item.children %}
+                    <a class="sidebar-sublink{% if active == child.key %} is-active{% endif %}" href="{{ child.href }}" title="{{ child.label }}"{% if active == child.key %} aria-current="page"{% endif %}>
+                      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-{{ child.icon }}"></use></svg>
+                      <span class="sidebar-sublink__label">{{ child.label }}</span>
+                      <em>{{ child.en }}</em>
+                    </a>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <a class="sidebar-link{% if active == item.key %} is-active{% endif %}" href="{{ item.href }}" title="{{ item.label }}"{% if active == item.key %} aria-current="page"{% endif %}>
+              <span class="sidebar-link__icon">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-{{ item.icon }}"></use></svg>
+              </span>
+              <span class="sidebar-link__text">
+                <span class="sidebar-link__label">{{ item.label }}</span>
+                <em>{{ item.en }}</em>
+              </span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </nav>
+
+      <div class="app-sidebar__foot">
+        {% if current_user %}
+        <div class="sidebar-account" title="当前登录：{{ current_user.display_name }}（{{ current_user.role_name }}）">
+          <span class="sidebar-account__avatar" aria-hidden="true">{{ (current_user.display_name or current_user.username)[0] | upper }}</span>
+          <span class="sidebar-account__body">
+            <strong>{{ current_user.display_name }}</strong>
+            <small>@{{ current_user.username }} · {{ current_user.role_name }}</small>
+          </span>
+          <form class="sidebar-account__logout-form" method="post" action="/logout">
+            <button type="submit" class="sidebar-account__logout" aria-label="退出登录" title="退出登录">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-logout"></use></svg>
+            </button>
+          </form>
+        </div>
+        {% endif %}
+        <div class="sidebar-engine" title="{% if llm.configured %}当前模型：{{ llm.model }}{% else %}未配置模型，当前为离线演示{% endif %}">
+          <span class="sidebar-engine__signal">
+            <span class="status-dot {% if llm.configured %}is-on{% else %}is-off{% endif %}"></span>
+          </span>
+          <span class="sidebar-engine__body">
+            <em>模型引擎 · ENGINE</em>
+            <strong>{% if llm.configured %}{{ llm.model }}{% else %}离线演示{% endif %}</strong>
+          </span>
+          <a class="sidebar-engine__api" href="/api/docs" target="_blank" rel="noopener" aria-label="打开 API 文档" title="API 文档">API</a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-scrim" id="app-scrim" aria-hidden="true"></div>
+
+    <div class="app-frame">
+      <header class="app-mobilebar">
+        <button class="mobilebar__menu" id="mobile-menu-btn" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="打开导航菜单">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+        <a class="brand" href="/" aria-label="{{ SITE.name }} 首页">
+          <span class="brand__tile">
+            <img class="brand__logo" src="{{ url_for('static', path='img/logo.svg') }}" alt="{{ SITE.name }} Logo" width="34" height="34">
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">{{ SITE.name }}</span>
+            <span class="brand__sub">{{ SITE.subtitle }}</span>
+          </span>
+        </a>
+        <div class="app-mobilebar__state">
+          <span class="status-dot {% if llm.configured %}is-on{% else %}is-off{% endif %}"></span>
+          <span>{% if llm.configured %}{{ llm.model }}{% else %}离线演示{% endif %}</span>
+        </div>
+      </header>
+
+      <main id="main" class="page">
+        {% block main %}{% endblock %}
+      </main>
+
+      <footer class="site-footer">
+        <div class="site-footer__inner">
+          <span class="site-footer__brand"><img src="{{ url_for('static', path='img/logo.svg') }}" alt="" width="20" height="20"> {{ SITE.name }} · {{ SITE.english }}</span>
+          <span class="site-footer__meta">AgentScope · rdflib · FastAPI · SQLite · v{{ SITE.version }}</span>
+          <span class="site-footer__meta">社会世界模型 · 本体建模 · 应用扩展</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', path='js/particles.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/brand-cube.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/core.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/shell.js') }}?v={{ asset_version }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
