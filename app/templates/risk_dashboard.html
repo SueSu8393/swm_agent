@@ -36,12 +36,43 @@
       <span>告警 / 评估 / 判定</span><b>仅 version 变化时更新</b>
     </div>
     <div class="rk-console__actions">
+      {% if d.capabilities.refresh %}
       <button type="button" class="rk-btn rk-btn--refresh" data-rk-refresh><span class="rk-btn__spin">↻</span>立即刷新数据</button>
+      {% endif %}
       <a class="rk-btn rk-btn--quiet" href="/risk/enterprises">全部企业 <span>→</span></a>
+      {% if d.capabilities.governance %}<a class="rk-btn rk-btn--quiet" href="/risk/governance">风险治理 <span>→</span></a>{% endif %}
     </div>
     <p class="rk-console__msg" data-rk-refresh-msg role="status" aria-live="polite">{{ meta.last_message or '系统将定时重算预测与预警；告警仅在结论变化时生成新版本。' }}</p>
   </aside>
 </header>
+
+<section class="rk-role-brief" aria-label="当前账号的岗位职能与权限">
+  <div class="rk-role-brief__head">
+    <div><p class="rk-eyebrow">ROLE BRIEF · 岗位职能与权限</p><h2>{{ role.label }} <small>{{ d.actor.display_name }} · @{{ d.actor.username }} · {{ d.actor.role_name }}</small></h2></div>
+    <span class="rk-role-brief__count">已授予 {{ d.permissions|length }} 项功能权限</span>
+  </div>
+  <div class="rk-role-brief__grid">
+    <article class="rk-role-brief__cell rk-role-brief__duties">
+      <h3><span>01</span>岗位职能</h3>
+      <ul>{% for duty in role.duties %}<li>{{ duty }}</li>{% endfor %}</ul>
+    </article>
+    <article class="rk-role-brief__cell rk-role-brief__permissions">
+      <h3><span>02</span>已授予权限</h3>
+      <div class="rk-perm-chips">{% for permission in d.permissions %}<span class="rk-perm-chip{% if permission.key.startswith('risk.') %} is-risk{% endif %}" title="{{ permission.key }}">{{ permission.label }}</span>{% endfor %}</div>
+    </article>
+    <article class="rk-role-brief__cell rk-role-brief__actions">
+      <h3><span>03</span>可执行动作与数据范围</h3>
+      <div class="rk-cap-list">
+        <span class="rk-cap{% if d.capabilities.feedback %} is-on{% endif %}">W02 核查回流{% if not d.capabilities.feedback %} · 未授权{% endif %}</span>
+        <span class="rk-cap{% if d.capabilities.review %} is-on{% endif %}">告警复核确认{% if not d.capabilities.review %} · 未授权{% endif %}</span>
+        <span class="rk-cap{% if d.capabilities.refresh %} is-on{% endif %}">手动刷新监测{% if not d.capabilities.refresh %} · 未授权{% endif %}</span>
+        <span class="rk-cap{% if d.capabilities.governance %} is-on{% endif %}">名单与口径治理{% if not d.capabilities.governance %} · 未授权{% endif %}</span>
+      </div>
+      <p class="rk-role-brief__scope"><b>数据范围</b>{{ role.scope_note }} · {{ role.scope_total }} 家</p>
+      <p class="rk-role-brief__hint">{% if role.key == 'customer_manager' %}动作边界：可登记 W02 核查回流；不可确认复核、不可触发全量刷新；仅见本人贷前经办企业。{% elif role.key == 'risk_reviewer' %}动作边界：可复核确认与手动刷新；只读查看，不登记核查回流；仅见高风险、冲突与结论变化件。{% else %}动作边界：可督办核查回流、复核确认、触发刷新，并维护名单与规则口径；全量 50 家监测名单可见。{% endif %}</p>
+    </article>
+  </div>
+</section>
 
 {% if d.counts.needs_review > 0 %}
 <section class="rk-review-strip" aria-label="待复核提醒">
@@ -134,7 +165,7 @@
   </div>
   <div class="rk-subgroup__head rk-subgroup__head--w02"><span class="rk-subgroup__code">W02</span><div><h3>核查推动与结果回流</h3><p>核查任务、责任岗位与回流事实逐项留痕；事实回流后预测与预警立即重算。</p></div><span class="rk-subgroup__count">{{ d.counts.w02 }} 项任务</span></div>
   <div class="rk-task-grid">
-    {% for group in d.w02 %}{{ w02_card(group, d.role != 'risk_reviewer') }}{% endfor %}
+    {% for group in d.w02 %}{{ w02_card(group, d.capabilities.feedback) }}{% endfor %}
     {% if not d.w02 %}<div class="rk-empty">当前范围暂无核查任务。</div>{% endif %}
   </div>
   {% if d.w02|length < d.counts.w02 or d.w01|length < d.counts.w01 %}<div class="rk-stage__more"><span>首页仅展示重点弱信号与核查任务，完整任务清单请进入企业详情或企业列表。</span><a class="rk-btn rk-btn--quiet rk-btn--sm" href="/risk/enterprises?stage=warn">查看全部预警事项 <span>→</span></a></div>{% endif %}
@@ -190,6 +221,7 @@
 </footer>
 
 {# 回流登记弹窗 #}
+{% if d.capabilities.feedback %}
 <div class="rk-modal" id="rk-feedback-modal" hidden aria-hidden="true">
   <div class="rk-modal__scrim" data-rk-modal-close></div>
   <section class="rk-modal__panel" role="dialog" aria-modal="true" aria-labelledby="rk-modal-title">
@@ -213,5 +245,6 @@
     </form>
   </section>
 </div>
+{% endif %}
 </div>
 {% endif %}

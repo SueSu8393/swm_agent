@@ -17,7 +17,7 @@
         {% elif wf.alert_status == 'invalid' %}<span class="rk-status-tag rk-status-tag--invalid">告警失效 · v{{ wf.alert_version }}</span>
         {% else %}<span class="rk-status-tag rk-status-tag--neutral">未生成告警卡片</span>{% endif %}
       </div>
-      <div class="rk-detail-hero__meta"><span><small>企业ID</small><code>{{ wf.enterprise_id }}</code></span><span><small>赛道</small>{{ wf.industry_track }}</span><span><small>信贷阶段</small>{{ wf.loan_stage }}</span><span><small>案例编号</small>{{ wf.case_id }}</span>{% if a %}<span><small>告警ID</small><code>{{ wf.alert_id }}</code></span>{% endif %}</div>
+      <div class="rk-detail-hero__meta"><span><small>企业ID</small><code>{{ wf.enterprise_id }}</code></span><span><small>赛道</small>{{ wf.industry_track }}</span><span><small>信贷阶段</small>{{ wf.loan_stage }}</span><span><small>案例编号</small>{{ wf.case_id }}</span>{% if a %}<span><small>告警ID</small><code>{{ wf.alert_id }}</code></span>{% endif %}<span><small>岗位分工</small>经办 {{ assignment.account_manager_name or '—' }} · 复核 {{ assignment.reviewer_name or '—' }} · 归口 {{ assignment.management_owner_name or '—' }}</span></div>
     </div>
     <div class="rk-detail-hero__side">
       {% if wf.alert_status == 'active' and a.needs_review %}<div class="rk-review-notice"><span class="rk-review-notice__pulse"></span><b>结论已更新，请复核</b><span>version {{ wf.alert_version }} · 告警、评估、判定同步更新</span></div>{% endif %}
@@ -25,7 +25,8 @@
       <div class="rk-detail-hero__actions">
         {% if wf.alert_status != 'none' %}<a class="rk-btn rk-btn--report rk-btn--sm" href="/risk/enterprises/{{ wf.enterprise_id }}/report">{{ '查看失效报告留痕' if wf.alert_status == 'invalid' else '查看完整研判报告' }} <span>→</span></a>{% endif %}
         {% if can_ack %}<button type="button" class="rk-btn rk-btn--primary rk-btn--sm" data-rk-ack data-enterprise-id="{{ wf.enterprise_id }}">确认已复核</button>{% endif %}
-        {% if can_feedback %}<button type="button" class="rk-btn rk-btn--quiet rk-btn--sm" data-rk-detail-refresh>↻ 刷新预测与预警</button>{% endif %}
+        {% if can_refresh %}<button type="button" class="rk-btn rk-btn--quiet rk-btn--sm" data-rk-detail-refresh>↻ 刷新预测与预警</button>{% endif %}
+        {% if capabilities.governance %}<a class="rk-btn rk-btn--quiet rk-btn--sm" href="/risk/governance">风险治理 →</a>{% endif %}
       </div>
       <p class="rk-detail-hero__refresh">最近刷新 {{ wf.refreshed_at[:16].replace('T',' ') }} · 预测/预警 v{{ wf.prediction_revision }}/{{ wf.warning_revision }} · 告警版本 v{{ wf.alert_version }}</p>
     </div>

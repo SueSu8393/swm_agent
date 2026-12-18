@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}风险治理工作台 · 科技金融中心业务管理人员 · {{ SITE.name }}{% endblock %}
+{% block body_class %}page-risk-governance{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='css/risk.css') }}?v={{ asset_version }}">{% endblock %}
+
+{% block main %}
+{% set g = governance %}{% set c = g.counts %}
+<div class="rk-app rk-gov rk-role--cyan" data-governance-app>
+  <nav class="rk-breadcrumb" aria-label="面包屑"><a href="/">风险总览</a><span>/</span><b>名单与口径治理</b><span class="rk-breadcrumb__role"><i>管</i>科技金融中心业务管理人员视角</span></nav>
+
+  <header class="rk-gov-hero">
+    <div>
+      <p class="rk-eyebrow">RISK GOVERNANCE · BUSINESS MANAGEMENT COCKPIT</p>
+      <h1>风险治理工作台 <span class="grad-text">管名单 · 管赛道 · 管口径</span></h1>
+      <p>面向科技金融中心业务管理人员：统一目标企业名单、赛道筛选与适用画像，集中查看风险边界与标准输出话术，并通过规则口径维护统一「发现 → 判定 → 输出」的业务口径。</p>
+      <div class="rk-gov-hero__tags">
+        <span class="rk-role-tag"><i></i>科技金融中心业务管理人员</span>
+        <span class="rk-focus-tag">目标企业名单管理</span>
+        <span class="rk-focus-tag">赛道筛选</span>
+        <span class="rk-focus-tag">风险边界统一</span>
+        <span class="rk-focus-tag">规则口径维护</span>
+      </div>
+    </div>
+    <div class="rk-gov-hero__actions">
+      <a class="rk-btn rk-btn--primary" href="/">← 返回风险总览</a>
+      <a class="rk-btn rk-btn--quiet" href="/risk/enterprises">全量企业清单 <span>→</span></a>
+      {% if can_view_rules %}<a class="rk-btn rk-btn--quiet" href="/rules?ontology_id=bank-scitech-finance">{{ '规则口径维护' if can_manage_rules else '查看规则口径' }} <span>→</span></a>{% endif %}
+    </div>
+  </header>
+
+  <section class="rk-gov-kpis" aria-label="治理概览指标">
+    <article class="rk-gov-kpi"><small>MONITORED ENTERPRISES</small><strong>{{ c.total }}</strong><span>目标监测企业 · 全量名单</span></article>
+    <article class="rk-gov-kpi"><small>TRACKS &amp; PORTRAITS</small><strong>{{ c.tracks }}</strong><span>覆盖赛道 · 统一适用画像</span></article>
+    <article class="rk-gov-kpi"><small>ACTIVE ALERTS</small><strong>{{ c.active_alerts }}</strong><span>有效告警 · 高风险 {{ c.high_active }} / 中风险 {{ c.medium_active }}</span></article>
+    <article class="rk-gov-kpi"><small>INVALIDATED &amp; REVIEW</small><strong>{{ c.invalid }} / {{ c.needs_review }}</strong><span>失效告警 / 结论变化待复核</span></article>
+    <article class="rk-gov-kpi"><small>RISK RULES</small><strong>{{ c.rules_enabled }} / {{ c.rules_total }}</strong><span>已启用规则 / 规则口径总数</span></article>
+  </section>
+
+  <section class="rk-gov-section" id="governance-roles" aria-labelledby="gov-roles-title">
+    <header class="rk-gov-section__head">
+      <div><p class="rk-eyebrow">THREE ROLES · ONE RISK LANGUAGE</p><h2 id="gov-roles-title">三岗协同与职责分工</h2><p>同一套风险边界与版本规则，按岗位授予不同权限、开放不同数据范围与视图；当前账号为科技金融中心业务管理人员（{{ current_user.display_name }} · @{{ current_user.username }}）。</p></div>
+      <a class="rk-btn rk-btn--quiet rk-btn--sm" href="/users">查看角色权限矩阵 →</a>
+    </header>
+    <div class="rk-gov-roles">
+      {% for role in g.roles %}
+      <article class="rk-gov-role">
+        <h3>{{ role.label }}</h3>
+        <p>{{ role.duties | join('、') }}</p>
+        <small>数据范围：{{ role.scope }}</small>
+        <code>演示账号 {{ role.account }}</code>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="rk-gov-section" id="governance-tracks" aria-labelledby="gov-tracks-title">
+    <header class="rk-gov-section__head">
+      <div><p class="rk-eyebrow">TRACK SCREENING · 赛道筛选</p><h2 id="gov-tracks-title">赛道分布与适用画像</h2><p>画像仅用于赛道筛选与业务理解，不参与单家企业的风险定级；点击任一赛道可筛选下方目标企业名单。</p></div>
+      <span class="rk-focus-tag">贷前 {{ c.pre }} 家 · 贷中 {{ c.during }} 家 · 贷后 {{ c.post }} 家</span>
+    </header>
+    <div class="rk-gov-tracks">
+      {% for t in g.tracks %}
+      <button type="button" class="rk-gov-track" data-gov-track-pick="{{ t.name }}" title="筛选 {{ t.name }}">
+        <span class="rk-gov-track__top"><b>{{ t.name }}</b><em>{{ '%02d'|format(loop.index) }}</em></span>
+        <span class="rk-gov-track__num">{{ t.total }}<small>家企业</small></span>
+        <span class="rk-gov-track__bars">
+          {% if t.high %}<span class="rk-gov-mini rk-gov-mini--high">高风险 <b>{{ t.high }}</b></span>{% endif %}
+          {% if t.medium %}<span class="rk-gov-mini rk-gov-mini--medium">中风险 <b>{{ t.medium }}</b></span>{% endif %}
+          {% if t.invalid %}<span class="rk-gov-mini rk-gov-mini--invalid">失效 <b>{{ t.invalid }}</b></span>{% endif %}
+          {% if t.none %}<span class="rk-gov-mini">无告警 <b>{{ t.none }}</b></span>{% endif %}
+          <span class="rk-gov-mini">待复核 <b>{{ t.needs_review }}</b></span>
+        </span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="rk-gov-section" id="governance-targets" aria-labelledby="gov-targets-title">
+    <header class="rk-gov-section__head">
+      <div><p class="rk-eyebrow">TARGET REGISTER · 目标企业名单</p><h2 id="gov-targets-title">目标企业名单管理</h2><p>全量 {{ c.total }} 家监测企业及其赛道、信贷阶段、最新告警版本与岗位分工；演示样例中客户经理经办 {{ c.account_manager_clients }} 家，风控审查复核范围 {{ c.reviewer_scope }} 家，名单归口全部由业务管理人员统筹。</p></div>
+      <span class="rk-focus-tag">经办 / 复核 / 归口责任到人 · 模拟数据</span>
+    </header>
+    <div class="rk-gov-filter" role="search" aria-label="筛选目标企业">
+      <input type="search" id="gov-target-search" placeholder="搜索企业名称、ID 或赛道…" aria-label="搜索目标企业" autocomplete="off">
+      <select id="gov-target-track" aria-label="按赛道筛选"><option value="">全部赛道</option>{% for t in g.tracks %}<option value="{{ t.name }}">{{ t.name }}（{{ t.total }}）</option>{% endfor %}</select>
+      <select id="gov-target-status" aria-label="按告警状态筛选">
+        <option value="">全部告警状态</option>
+        <option value="high">有效高风险</option>
+        <option value="medium">有效中风险</option>
+        <option value="invalid">告警失效</option>
+        <option value="none">未生成告警卡片</option>
+        <option value="review">待复核</option>
+      </select>
+      <button type="button" class="rk-btn rk-btn--ghost rk-btn--sm" id="gov-target-reset">重置筛选</button>
+      <span class="rk-gov-filter__count" id="gov-target-count" aria-live="polite">当前显示 {{ c.total }} / {{ c.total }} 家</span>
+    </div>
+    <div class="rk-gov-table-wrap">
+      <table class="rk-gov-table" id="gov-target-table">
+        <thead><tr><th scope="col">企业 / 企业ID</th><th scope="col">赛道</th><th scope="col">信贷阶段</th><th scope="col">最新告警 / 版本</th><th scope="col">复核状态</th><th scope="col">经办客户经理</th><th scope="col">复核审查人</th><th scope="col">名单归口</th></tr></thead>
+        <tbody>
+          {% for item in g.targets %}
+          <tr data-target-row data-track="{{ item.industry_track }}" data-status="{% if item.alert_status == 'active' %}{{ 'high' if item.risk_level == '高' else 'medium' }}{% elif item.alert_status == 'invalid' %}invalid{% else %}none{% endif %}" data-review="{{ '1' if item.needs_review else '0' }}" data-search="{{ (item.enterprise_name ~ ' ' ~ item.enterprise_id ~ ' ' ~ item.industry_track) | lower }}">
+            <td><a href="/risk/enterprises/{{ item.enterprise_id }}">{{ item.enterprise_name }}</a><br><small><code>{{ item.enterprise_id }}</code> · 基线 {{ item.baseline_grade or '—' }}</small></td>
+            <td>{{ item.industry_track }}</td>
+            <td>{{ item.loan_stage }}</td>
+            <td>
+              {% if item.alert_status == 'active' %}<span class="rk-gov-pill rk-gov-pill--{{ 'high' if item.risk_level == '高' else 'medium' }}">{{ '高风险' if item.risk_level == '高' else '中风险' }} · v{{ item.alert_version }}</span><br><small><code>{{ item.alert_id }}</code></small>
+              {% elif item.alert_status == 'invalid' %}<span class="rk-gov-pill rk-gov-pill--invalid">告警失效 · v{{ item.alert_version }}</span><br><small>评估与报告同步失效</small>
+              {% else %}<span class="rk-gov-pill rk-gov-pill--none">未生成告警卡片</span><br><small>无高 / 中风险告警</small>{% endif %}
+            </td>
+            <td>{% if item.needs_review %}<span class="rk-gov-pill rk-gov-pill--review">{{ '结论已更新，请复核' if item.alert_status == 'active' else '告警失效，请复核' }}</span>{% else %}<small>无需复核</small>{% endif %}</td>
+            <td>{% if item.account_manager_name %}<span class="rk-gov-owner">{{ item.account_manager_name }}<small>客户经理 · 贷前经办</small></span>{% else %}<small>—</small>{% endif %}</td>
+            <td>{% if item.reviewer_name %}<span class="rk-gov-owner">{{ item.reviewer_name }}<small>风控审查人员</small></span>{% else %}<small>—</small>{% endif %}</td>
+            <td>{% if item.management_owner_name %}<span class="rk-gov-owner">{{ item.management_owner_name }}<small>科技金融中心业务管理人员</small></span>{% else %}<small>—</small>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="rk-gov-section" id="governance-boundaries" aria-labelledby="gov-boundaries-title">
+    <header class="rk-gov-section__head">
+      <div><p class="rk-eyebrow">RISK BOUNDARIES · 统一风险边界</p><h2 id="gov-boundaries-title">风险边界口径</h2><p>前置假设、风险触发、风险排除、输出使用四类边界统一沉淀为可复用的业务口径；报告固定展示前提校验与边界适用说明。</p></div>
+      <span class="rk-focus-tag">口径版本 · 业务说明文档 1216</span>
+    </header>
+    <div class="rk-gov-boundaries">
+      {% for group in g.boundaries %}
+      <article class="rk-gov-boundary rk-gov-boundary--{{ group.tone }}">
+        <h3>{{ group.title }} <small>{{ group.subtitle }}</small></h3>
+        <ol>{% for label, text in group['items'] %}<li><b>{{ label }}</b>{{ text }}</li>{% endfor %}</ol>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="rk-gov-section" id="governance-wordings" aria-labelledby="gov-wordings-title">
+    <header class="rk-gov-section__head">
+      <div><p class="rk-eyebrow">STANDARD WORDINGS · 统一输出话术</p><h2 id="gov-wordings-title">标准输出话术</h2><p>高风险、中风险、有备用方案、非核心人员或产品、弱信号、前提不成立、免责提示七类话术固定原文输出，不得自由改写。</p></div>
+      <span class="rk-focus-tag">固定话术 · 可溯源 · 不夸大</span>
+    </header>
+    <div class="rk-gov-wordings">
+      {% for item in g.wordings %}<div class="rk-gov-wording"><b>{{ item.scene }}</b><span>{{ item.text }}</span></div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="rk-gov-section" id="governance-rules" aria-labelledby="gov-rules-title">
+    <header class="rk-gov-section__head">
+      <div><p class="rk-eyebrow">RULE GOVERNANCE · 规则口径维护</p><h2 id="gov-rules-title">科创企业关键人员异动 · 规则口径</h2><p>规则以业务口径约束输出：无事实不生成确定性风险结论，弱信号只作待人工核实线索，前提不成立时告警失效。当前共 {{ c.rules_total }} 条、启用 {{ c.rules_enabled }} 条。</p></div>
+      {% if can_view_rules %}<a class="rk-btn rk-btn--quiet rk-btn--sm" href="/rules?ontology_id=bank-scitech-finance">{{ '进入规则工坊维护口径 →' if can_manage_rules else '查看规则明细 →' }}</a>{% endif %}
+    </header>
+    <div class="rk-gov-table-wrap">
+      <table class="rk-gov-table">
+        <thead><tr><th scope="col">规则编码</th><th scope="col">规则名称</th><th scope="col">类别</th><th scope="col">严重度</th><th scope="col">状态</th><th scope="col">业务口径说明</th></tr></thead>
+        <tbody>
+          {% for rule in g.rules %}
+          <tr><td><code>{{ rule.code }}</code></td><td><b>{{ rule.name }}</b></td><td>{{ rule.category or '—' }}</td><td>{{ rule.severity or '—' }}</td><td>{% if rule.enabled %}<span class="rk-gov-pill rk-gov-pill--none">已启用</span>{% else %}<span class="rk-gov-pill rk-gov-pill--invalid">已停用</span>{% endif %}</td><td>{{ rule.description or '—' }}</td></tr>
+          {% else %}
+          <tr><td colspan="6"><small>暂未加载到规则口径。</small></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="rk-home-foot">
+    <div><span class="rk-home-foot__mark">SWM</span><div><strong>统一名单 · 统一画像 · 统一边界 · 统一话术</strong><p>本页仅向拥有「名单与口径治理」权限的科技金融中心业务管理人员开放；客户经理与风控审查人员按各自授权进入核实视角与审查视角。</p></div></div>
+    <p class="rk-disclaimer">本结果为情报辅助研判，不替代人工风控审批。原型阶段全部为模拟数据，严禁用于真实客户与真实授信决策。</p>
+  </footer>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const search = document.getElementById("gov-target-search");
+  const track = document.getElementById("gov-target-track");
+  const status = document.getElementById("gov-target-status");
+  const reset = document.getElementById("gov-target-reset");
+  const count = document.getElementById("gov-target-count");
+  const rows = Array.from(document.querySelectorAll("[data-target-row]"));
+  if (!search || !track || !status || !rows.length) return;
+  const apply = () => {
+    const keyword = search.value.trim().toLowerCase();
+    const wantedTrack = track.value;
+    const wantedStatus = status.value;
+    let shown = 0;
+    rows.forEach((row) => {
+      const haystack = row.dataset.search || "";
+      let ok = !keyword || haystack.includes(keyword);
+      if (ok && wantedTrack) ok = row.dataset.track === wantedTrack;
+      if (ok && wantedStatus) {
+        if (wantedStatus === "review") ok = row.dataset.review === "1";
+        else ok = row.dataset.status === wantedStatus;
+      }
+      row.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    if (count) count.textContent = `当前显示 ${shown} / ${rows.length} 家`;
+  };
+  search.addEventListener("input", apply);
+  track.addEventListener("change", apply);
+  status.addEventListener("change", apply);
+  reset.addEventListener("click", () => { search.value = ""; track.value = ""; status.value = ""; apply(); });
+  document.querySelectorAll("[data-gov-track-pick]").forEach((button) => {
+    button.addEventListener("click", () => {
+      track.value = button.dataset.govTrackPick || "";
+      apply();
+      document.getElementById("governance-targets")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+})();
+</script>
+{% endblock %}

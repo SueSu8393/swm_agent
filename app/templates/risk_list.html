@@ -21,7 +21,7 @@
     {% for wf in risk['items'] %}
     <article class="rk-register__row">
       <div class="rk-register__ent"><a href="/risk/enterprises/{{ wf.enterprise_id }}"><strong>{{ wf.enterprise_name }}</strong><small>{{ wf.enterprise_id }} · {{ wf.case_id }}</small></a></div>
-      <div class="rk-register__trackinfo"><span>{{ wf.industry_track }}</span><small>{{ wf.loan_stage }}</small></div>
+      <div class="rk-register__trackinfo"><span>{{ wf.industry_track }}</span><small>{{ wf.loan_stage }}{% if wf.assignment.account_manager_name %} · 经办 {{ wf.assignment.account_manager_name }}{% endif %}{% if wf.assignment.reviewer_name %} · 复核 {{ wf.assignment.reviewer_name }}{% endif %}</small></div>
       <div class="rk-register__timeline" aria-label="风险成熟度时间轴">
         {% for node in wf.timeline %}<span class="rk-register__node rk-register__node--{{ node.tone }}" title="{{ node.label }} · {{ node.status }}"><i>{% if node.tone == 'done' %}✓{% elif node.tone == 'invalid' %}×{% elif node.tone == 'pending' %}!{% elif node.tone == 'active' %}◐{% else %}·{% endif %}</i><small>{{ node.label }}</small><em>{{ node.status }}</em></span>{% endfor %}
       </div>

@@ -31,15 +31,24 @@ def _actor(request: Request) -> str:
 @router.get("/home")
 async def home(request: Request) -> dict[str, Any]:
     try:
-        return risk_service.home_view(_persona(request))
+        user = _user(request)
+        data = risk_service.home_view(_persona(request), user)
+        data["capabilities"] = risk_service.capabilities_for(_persona(request), user)
+        return data
     except Exception as exc:  # 服务层错误转成可读响应，便于页面诊断
         raise HTTPException(500, f"风险首页数据生成失败：{exc}") from exc
+
+
+@router.get("/governance")
+async def governance(request: Request) -> dict[str, Any]:
+    return risk_service.governance_view()
 
 
 @router.get("/status")
 async def status(request: Request) -> dict[str, Any]:
     data = risk_service.status()
     data["role"] = _persona(request)
+    data["capabilities"] = risk_service.capabilities_for(_persona(request), _user(request))
     return data
 
 
@@ -55,7 +64,7 @@ async def refresh(request: Request) -> dict[str, Any]:
 @router.get("/enterprises/{enterprise_id}")
 async def enterprise(enterprise_id: str, request: Request) -> dict[str, Any]:
     try:
-        return risk_service.detail_view(_persona(request), enterprise_id)
+        return risk_service.detail_view(_persona(request), enterprise_id, _user(request))
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from exc
     except risk_service.RiskError as exc:
@@ -65,7 +74,7 @@ async def enterprise(enterprise_id: str, request: Request) -> dict[str, Any]:
 @router.get("/enterprises/{enterprise_id}/report")
 async def enterprise_report(enterprise_id: str, request: Request) -> dict[str, Any]:
     try:
-        detail = risk_service.detail_view(_persona(request), enterprise_id)
+        detail = risk_service.detail_view(_persona(request), enterprise_id, _user(request))
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from exc
     except risk_service.RiskError as exc:
@@ -86,7 +95,7 @@ async def enterprise_report(enterprise_id: str, request: Request) -> dict[str, A
 @router.get("/enterprises/{enterprise_id}/versions")
 async def versions(enterprise_id: str, request: Request) -> dict[str, Any]:
     try:
-        detail = risk_service.detail_view(_persona(request), enterprise_id)
+        detail = risk_service.detail_view(_persona(request), enterprise_id, _user(request))
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from exc
     except risk_service.RiskError as exc:

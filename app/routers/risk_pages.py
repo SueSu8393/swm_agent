@@ -22,6 +22,25 @@ def _persona(request: Request) -> str:
     return risk_service.persona_for_user(getattr(request.state, "user", None))
 
 
+@router.get("/governance")
+async def risk_governance(request: Request):
+    data = risk_service.governance_view()
+    user = getattr(request.state, "user", None) or {}
+    owned = set(user.get("permissions") or [])
+    return templates.TemplateResponse(
+        request,
+        "risk_governance.html",
+        _base(
+            request,
+            "risk-governance",
+            governance=data,
+            can_view_rules="rules.view" in owned,
+            can_manage_rules="rules.manage" in owned,
+            risk_permissions=risk_service.permission_details("management", user),
+        ),
+    )
+
+
 @router.get("/enterprises")
 async def risk_enterprises(request: Request, stage: str = ""):
     try:
@@ -38,7 +57,7 @@ async def risk_enterprises(request: Request, stage: str = ""):
 @router.get("/enterprises/{enterprise_id}/report")
 async def risk_report(request: Request, enterprise_id: str):
     try:
-        data = risk_service.detail_view(_persona(request), enterprise_id)
+        data = risk_service.detail_view(_persona(request), enterprise_id, getattr(request.state, "user", None))
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from exc
     except risk_service.RiskError as exc:
@@ -58,7 +77,7 @@ async def risk_report(request: Request, enterprise_id: str):
 @router.get("/enterprises/{enterprise_id}")
 async def risk_detail(request: Request, enterprise_id: str):
     try:
-        data = risk_service.detail_view(_persona(request), enterprise_id)
+        data = risk_service.detail_view(_persona(request), enterprise_id, getattr(request.state, "user", None))
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from exc
     except risk_service.RiskError as exc:

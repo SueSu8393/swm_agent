@@ -44,15 +44,23 @@ def test_system_settings_category_and_users_page():
 def test_permissions_catalog_and_seeded_roles():
     with TestClient(app) as client:
         catalog = client.get("/api/permissions").json()
-        assert catalog["total"] == len(catalog["keys"]) == 18
+        assert catalog["total"] == len(catalog["keys"]) == 23
         assert [group["key"] for group in catalog["groups"]] == [
             "workspace",
+            "risk",
             "ontology",
             "data",
             "system",
         ]
         assert "users.manage" in catalog["keys"]
         assert "roles.manage" in catalog["keys"]
+        assert {
+            "risk.view",
+            "risk.feedback",
+            "risk.review",
+            "risk.refresh",
+            "risk.governance",
+        } <= set(catalog["keys"])
 
         roles = client.get("/api/roles").json()
         by_id = {role["id"]: role for role in roles["items"]}
@@ -61,6 +69,21 @@ def test_permissions_catalog_and_seeded_roles():
         assert "settings.manage" not in by_id["ontology-engineer"]["permissions"]
         assert "ontology.manage" not in by_id["business-analyst"]["permissions"]
         assert by_id["business-analyst"]["user_count"] >= 1
+        # 三个业务角色：名称、职能与权限矩阵均不同。
+        customer = by_id["customer-manager"]
+        reviewer = by_id["risk-reviewer"]
+        management = by_id["business-management"]
+        assert customer["name"] == "客户经理" and customer["builtin"] is True
+        assert reviewer["name"] == "风控审查人员" and reviewer["builtin"] is True
+        assert management["name"] == "科技金融中心业务管理人员" and management["builtin"] is True
+        assert {"risk.feedback"} <= set(customer["permissions"]) and "risk.view" in customer["permissions"]
+        assert "risk.review" not in customer["permissions"] and "risk.governance" not in customer["permissions"]
+        assert {"risk.review", "risk.refresh"} <= set(reviewer["permissions"])
+        assert "risk.feedback" not in reviewer["permissions"] and "risk.governance" not in reviewer["permissions"]
+        assert "risk.governance" in management["permissions"] and "rules.manage" in management["permissions"]
+        assert {"risk.feedback", "risk.review"} <= set(management["permissions"])
+        assert set(customer["permissions"]) != set(reviewer["permissions"]) != set(management["permissions"])
+        assert customer["user_count"] >= 1 and reviewer["user_count"] >= 1 and management["user_count"] >= 1
 
 
 def test_user_lifecycle_and_filters():

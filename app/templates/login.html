@@ -87,7 +87,7 @@
             <span>密码 · PASSWORD</span>
             <span class="login-input login-input--password">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor" stroke="none"/></svg>
-              <input id="password" name="password" type="password" value="" placeholder="请输入密码（默认管理员可留空）" maxlength="128" autocomplete="current-password">
+              <input id="password" name="password" type="password" value="{{ password }}" placeholder="请输入密码（演示账号已填入，可直接登录）" maxlength="128" autocomplete="current-password">
               <button type="button" class="login-eye" id="password-toggle" aria-label="显示密码" aria-pressed="false" title="显示密码">
                 <svg class="login-eye__show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
                 <svg class="login-eye__hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A9.9 9.9 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-3 3.6M6.1 6.9A16 16 0 0 0 2.5 12s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.6"/></svg>
@@ -105,13 +105,13 @@
         </form>
 
         <div class="login-hint login-demo">
-          <div class="login-demo__title"><span class="login-hint__icon" aria-hidden="true">i</span><div><strong>演示账号 · 三种风险监测视角</strong><span>点击任一账号自动填入，再登录查看该角色专属的风险提醒</span></div></div>
+          <div class="login-demo__title"><span class="login-hint__icon" aria-hidden="true">i</span><div><strong>演示账号 · 三个业务角色</strong><span>点击任一账号自动填入，再登录查看该角色专属的职能、权限与风险视图</span></div></div>
           <div class="login-demo__list" role="group" aria-label="演示账号快捷填入">
-            <button type="button" class="login-demo__item is-selected" data-login-demo data-username="admin" data-password=""><b>管</b><span><strong>业务管理人员</strong><small>admin · 密码留空</small></span><em>全量治理 →</em></button>
+            <button type="button" class="login-demo__item is-selected" data-login-demo data-username="wangmin" data-password="Risk@2026"><b>管</b><span><strong>科技金融中心业务管理人员</strong><small>wangmin · Risk@2026</small></span><em>全量治理 →</em></button>
             <button type="button" class="login-demo__item" data-login-demo data-username="chenjing" data-password="Risk@2026"><b>客</b><span><strong>客户经理</strong><small>chenjing · Risk@2026</small></span><em>核实线索 →</em></button>
             <button type="button" class="login-demo__item" data-login-demo data-username="zhouyan" data-password="Risk@2026"><b>审</b><span><strong>风控审查人员</strong><small>zhouyan · Risk@2026</small></span><em>复核结论 →</em></button>
           </div>
-          <p class="login-demo__foot">首次启动自动创建演示账号；原型数据均为模拟，不替代人工风控审批。登录后可在「用户与权限」中修改密码。</p>
+          <p class="login-demo__foot">三个业务账号首次启动自动创建，分别绑定客户经理 / 风控审查人员 / 科技金融中心业务管理人员角色；平台运维使用超级管理员 admin（初始密码为空）。原型数据均为模拟，不替代人工风控审批。</p>
         </div>
 
         <footer class="login-card__foot">

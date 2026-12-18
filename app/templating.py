@@ -18,6 +18,14 @@ templates.env.globals["NAV"] = [
         "permissions": ("home.view",),
     },
     {
+        "key": "risk-governance",
+        "label": "风险治理",
+        "href": "/risk/governance",
+        "en": "RISK GOVERNANCE",
+        "icon": "shield",
+        "permissions": ("risk.governance",),
+    },
+    {
         "key": "chat",
         "label": "智能体",
         "href": "/chat",

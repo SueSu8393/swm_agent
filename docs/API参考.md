@@ -734,7 +734,7 @@ data: {"type":"done","mode":"agent"}
 ## 11. 登录认证与用户权限
 
 左侧「系统设置」分类的 `/users` 页面提供用户目录与角色权限矩阵。数据保存在平台 SQLite 的 `users` / `roles` 表；
-首次初始化会写入 3 个内置角色（超级管理员、本体工程师、业务分析师）和 4 名示例成员。
+首次初始化会写入 6 个内置角色（超级管理员、客户经理、风控审查人员、科技金融中心业务管理人员、本体工程师、业务分析师）和 4 名示例成员；风险成熟度监测首次初始化再补齐三个业务角色演示账号 `chenjing` / `zhouyan` / `wangmin`（初始密码均为 `Risk@2026`）。
 
 除 `/login`、`/logout`、`/api/auth/login`、`/api/auth/logout`、`/api/health`、`/favicon.ico`、`/static/*` 与模拟数据 `/mock/*` 外，
 所有页面与 API 都需要登录。默认管理员：用户名 `admin`，初始密码为空（可直接登录）。
@@ -761,11 +761,12 @@ data: {"type":"done","mode":"agent"}
 - 登录后中间件按角色权限矩阵实时判定每个页面与 API；返回 401 时前端 `Phantom.api` 自动跳转登录页并保留 `next`；
 - 只读页面/接口需要对应的 `*.view`（例如 `/ontologies`、`GET /api/ontologies` 需要 `ontology.view`），写操作需要对应的 `*.manage`；只读预览/试运行（如映射预览、规则试运行）归入查看权限；
 - 左侧导航按当前角色权限过滤；用户与角色页面为只读展示时隐藏新建、编辑、删除与保存控件，直接调用越权 API 仍返回 403；
-- 超级管理员拥有全部 18 项权限；本体工程师负责本体、规则、映射、数据源等建模维护；业务分析师拥有只读浏览、对话和只读 SQL 权限。
+- 超级管理员拥有全部 23 项权限；本体工程师负责本体、规则、映射、数据源等建模维护；业务分析师拥有只读浏览、对话和只读 SQL 权限；
+- 银行风险业务角色的权限相互独立：客户经理拥有 `risk.view` / `risk.feedback`；风控审查人员拥有 `risk.view` / `risk.review` / `risk.refresh`；科技金融中心业务管理人员拥有全部 5 项风险权限（另含 `risk.governance`）及 `rules.manage`。页面按钮与 API 使用同一权限矩阵，实时生效。
 
 ### `GET /api/permissions`
 
-返回功能权限目录：`groups`（按工作台 / 本体建模 / 数据与事实 / 系统设置分组）、`keys` 与 `total`（18 项）。需要 `users.view`。
+返回功能权限目录：`groups`（按工作台 / 风险监测 / 本体建模 / 数据与事实 / 系统设置分组）、`keys` 与 `total`（23 项，其中风险监测 5 项：`risk.view`、`risk.feedback`、`risk.review`、`risk.refresh`、`risk.governance`）。需要 `users.view`。
 
 ### 用户接口
 
@@ -820,3 +821,18 @@ data: {"type":"done","mode":"agent"}
 - `permissions` 只能包含 `GET /api/permissions` 返回的权限键，重复项自动去重并按目录顺序保存；
 - `super-admin` 必须保留全部权限，否则返回 400；内置角色不可删除；
 - 删除角色前需先将仍使用该角色的用户调整到其他角色。
+
+### 风险监测权限与角色化接口
+
+风险监测接口在登录中间件按权限键拦截，并在服务层按角色视角限制企业数据范围：
+
+| 方法与路径 | 所需权限 | 说明 |
+| --- | --- | --- |
+| `GET /api/risk/home` | `risk.view` | 当前角色专属驾驶舱：KPI、六阶卡片、`capabilities`（feedback / review / refresh / governance）与 `permissions` |
+| `GET /api/risk/enterprises/{id}`、`/versions`、`/report` | `risk.view` | 企业详情、版本与研判报告；超出当前角色数据范围返回 403 |
+| `POST /api/risk/tasks/{task_id}/feedback` | `risk.feedback` | 登记 W02 核查回流（weak_signal / high_signal / backup_confirmed），返回版本与复核提示 |
+| `POST /api/risk/alerts/{enterprise_id}/ack` | `risk.review` | 确认已复核，清除待复核提示但保持版本与追溯指纹不变 |
+| `POST /api/risk/refresh` | `risk.refresh` | 手动触发监测重算；告警 / 评估 / 判定仅在 version 变化时重新生成 |
+| `GET /api/risk/governance`、`GET /risk/governance` | `risk.governance` | 管理人员名单与口径治理：50 家名单、赛道画像、边界、标准话术与 14 条规则口径 |
+
+默认演示角色与账号：`customer-manager`（`chenjing` / `Risk@2026`，贷前 17 家）、`risk-reviewer`（`zhouyan` / `Risk@2026`，复核范围 15 家）、`business-management`（`wangmin` / `Risk@2026`，全量 50 家）。三者的权限、接口拦截与视图范围已在 `tests/test_risk_roles.py` 覆盖。

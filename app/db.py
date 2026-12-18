@@ -1236,6 +1236,17 @@ def _seed_access(conn: sqlite3.Connection) -> None:
                 stamp,
             ),
         )
+    super_admin = next((role for role in BUILTIN_ROLES if role["id"] == "super-admin"), None)
+    if super_admin is not None:
+        current = conn.execute(
+            "SELECT permissions_json FROM roles WHERE id = 'super-admin'"
+        ).fetchone()
+        expected = json.dumps(list(super_admin["permissions"]), ensure_ascii=False)
+        if current is not None and current["permissions_json"] != expected:
+            conn.execute(
+                "UPDATE roles SET permissions_json = ?, updated_at = ? WHERE id = 'super-admin'",
+                (expected, stamp),
+            )
     seeded = conn.execute(
         "SELECT value FROM app_settings WHERE key = 'access.seeded'"
     ).fetchone()
@@ -1298,8 +1309,11 @@ def list_roles() -> list[dict[str, Any]]:
             FROM roles r
             ORDER BY CASE r.id
                 WHEN 'super-admin' THEN 0
-                WHEN 'ontology-engineer' THEN 1
-                WHEN 'business-analyst' THEN 2
+                WHEN 'customer-manager' THEN 1
+                WHEN 'risk-reviewer' THEN 2
+                WHEN 'business-management' THEN 3
+                WHEN 'ontology-engineer' THEN 4
+                WHEN 'business-analyst' THEN 5
                 ELSE 10
             END, r.created_at ASC, r.name COLLATE NOCASE ASC
             """

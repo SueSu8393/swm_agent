@@ -38,6 +38,38 @@ PERMISSION_GROUPS: tuple[dict[str, Any], ...] = (
         ),
     },
     {
+        "key": "risk",
+        "label": "风险监测",
+        "en": "RISK MONITORING",
+        "items": (
+            {
+                "key": "risk.view",
+                "label": "风险监测查看",
+                "description": "查看当前角色数据范围内的风险驾驶舱、企业清单、告警、评估与研判报告",
+            },
+            {
+                "key": "risk.feedback",
+                "label": "核查任务与事实回流",
+                "description": "登记 W02 核查任务回流事实：新增弱信号、高可信凭证或核实备用方案，推动判断更新",
+            },
+            {
+                "key": "risk.review",
+                "label": "告警复核确认",
+                "description": "校验前提、证据与传导链路，确认已复核版本变化或失效告警，版本与追溯指纹保持不变",
+            },
+            {
+                "key": "risk.refresh",
+                "label": "手动刷新监测",
+                "description": "触发监测重算：预测与预警可更新，告警、评估、判定仅在版本变化时重新生成",
+            },
+            {
+                "key": "risk.governance",
+                "label": "名单与口径治理",
+                "description": "查看并治理目标企业名单、赛道画像、风险边界、统一话术与规则口径",
+            },
+        ),
+    },
+    {
         "key": "ontology",
         "label": "本体建模",
         "en": "ONTOLOGY MODELING",
@@ -196,6 +228,64 @@ BUILTIN_ROLES: tuple[dict[str, Any], ...] = (
             "data.view",
             "data.query",
             "sources.view",
+            "docs.view",
+        ),
+        "builtin": True,
+    },
+    {
+        "id": "customer-manager",
+        "name": "客户经理",
+        "description": "贷前尽调、贷后走访与存续期管理：在本人贷前经办范围内发现并核实关键人员异动线索，登记 W02 核查任务回流事实。",
+        "permissions": (
+            "home.view",
+            "chat.use",
+            "risk.view",
+            "risk.feedback",
+            "ontology.view",
+            "data.view",
+            "docs.view",
+        ),
+        "builtin": True,
+    },
+    {
+        "id": "risk-reviewer",
+        "name": "风控审查人员",
+        "description": "贷中审查审批、授信条件与合同条款设计：复核高风险告警、冲突线索及版本变化件，核验前提假设、交叉印证、传导链路与潜在影响。",
+        "permissions": (
+            "home.view",
+            "chat.use",
+            "risk.view",
+            "risk.review",
+            "risk.refresh",
+            "ontology.view",
+            "rules.view",
+            "mappings.view",
+            "data.view",
+            "data.query",
+            "docs.view",
+        ),
+        "builtin": True,
+    },
+    {
+        "id": "business-management",
+        "name": "科技金融中心业务管理人员",
+        "description": "目标企业名单管理、赛道筛选、规则口径维护：查看全量监测名单，统一适用画像、风险边界与输出话术，可维护规则口径并督办核查与复核。",
+        "permissions": (
+            "home.view",
+            "chat.use",
+            "risk.view",
+            "risk.feedback",
+            "risk.review",
+            "risk.refresh",
+            "risk.governance",
+            "ontology.view",
+            "rules.view",
+            "rules.manage",
+            "mappings.view",
+            "data.view",
+            "data.query",
+            "sources.view",
+            "users.view",
             "docs.view",
         ),
         "builtin": True,
@@ -365,6 +455,10 @@ def required_permissions(method: str, path: str) -> tuple[str, ...] | None:
         return ("docs.view",)
     if path.startswith(("/docs/", "/docs-assets/")):
         return ("docs.view",)
+    if path == "/risk/governance":
+        return ("risk.governance",)
+    if path.startswith("/risk/"):
+        return ("risk.view",)
 
     if path == "/api/auth/me":
         return None
@@ -403,6 +497,16 @@ def required_permissions(method: str, path: str) -> tuple[str, ...] | None:
         return ("users.view",) if verb == "GET" else ("users.manage",)
     if path.startswith("/api/roles"):
         return ("users.view",) if verb == "GET" else ("roles.manage",)
+    if path.startswith("/api/risk"):
+        if path.startswith("/api/risk/tasks/") and path.endswith("/feedback"):
+            return ("risk.feedback",)
+        if path.startswith("/api/risk/alerts/") and path.endswith("/ack"):
+            return ("risk.review",)
+        if path == "/api/risk/refresh":
+            return ("risk.refresh",)
+        if path.startswith("/api/risk/governance"):
+            return ("risk.governance",)
+        return ("risk.view",)
     if path.startswith(("/api/chat", "/api/bank")):
         return ("chat.use",)
     return None

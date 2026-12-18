@@ -74,6 +74,7 @@ async def login_page(
     target = auth.safe_next(next)
     if auth.current_user(request.cookies.get(auth.COOKIE_NAME)):
         return RedirectResponse(target, status_code=303)
+    target_user = username or "wangmin"
     return templates.TemplateResponse(
         request,
         "login.html",
@@ -81,7 +82,8 @@ async def login_page(
             "request": request,
             "asset_version": _asset_version(),
             "next": target,
-            "username": username or "admin",
+            "username": target_user,
+            "password": risk_service.DEMO_PASSWORD if target_user == "wangmin" else "",
             "error": "用户名或密码错误，或账号不可用。" if error else "",
         },
         headers={"Cache-Control": "no-store"},
@@ -183,8 +185,11 @@ def _bank_overview_safe() -> dict[str, Any] | None:
 
 def _risk_dashboard_safe(request: Request) -> dict[str, Any] | None:
     try:
-        persona = risk_service.persona_for_user(getattr(request.state, "user", None))
-        return risk_service.home_view(persona)
+        user = getattr(request.state, "user", None)
+        if not access_service.has_any_permission(user, ("risk.view",)):
+            return None
+        persona = risk_service.persona_for_user(user)
+        return risk_service.home_view(persona, user)
     except Exception:
         return None
 

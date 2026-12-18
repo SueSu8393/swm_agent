@@ -55,6 +55,8 @@ REPORT_CHAPTERS: tuple[dict[str, str], ...] = (
 PERSONAS: dict[str, dict[str, Any]] = {
     "customer_manager": {
         "key": "customer_manager", "label": "客户经理", "short": "客户经理", "en": "RELATIONSHIP MANAGER",
+        "role_id": "customer-manager",
+        "duties": ("贷前尽调与准入核实", "贷后走访与存续期管理", "发现异动线索、推动 W02 核查回流"),
         "view": "贷前一公里 · 核实视角", "headline": "把线索核实在一线",
         "summary": "面向贷前准入与走访核实：优先看见弱信号、待人工核实事项和 W02 核查任务，用回流事实推动判断更新。",
         "scope": "贷前名单 · 由客户经理经办的企业", "tone": "teal", "mark": "客",
@@ -63,6 +65,8 @@ PERSONAS: dict[str, dict[str, Any]] = {
     },
     "risk_reviewer": {
         "key": "risk_reviewer", "label": "风控审查人员", "short": "风控审查", "en": "RISK REVIEWER",
+        "role_id": "risk-reviewer",
+        "duties": ("贷中审查审批", "授信条件与合同条款设计", "核验风险等级、前提假设、传导链路与潜在影响"),
         "view": "告警复核 · 审查视角", "headline": "看清每一个结论是否成立",
         "summary": "面向授信审查与风险复核：聚焦高风险告警、事实冲突和结论变化，逐项校验前提、交叉印证、传导链路与潜在影响。",
         "scope": "复核范围 · 高风险、冲突线索及结论变化件", "tone": "violet", "mark": "审",
@@ -71,11 +75,13 @@ PERSONAS: dict[str, dict[str, Any]] = {
     },
     "management": {
         "key": "management", "label": "科技金融中心业务管理人员", "short": "业务管理", "en": "BUSINESS MANAGEMENT",
+        "role_id": "business-management",
+        "duties": ("目标企业名单管理", "赛道筛选与适用画像统一", "规则口径、风险边界与输出话术维护"),
         "view": "全景治理 · 管理视角", "headline": "总览成熟度，管住结论变化",
         "summary": "面向目标企业名单与口径治理：俯瞰从发现到判定的全部阶段，优先处置已失效、已更新待复核的结论，统一风险边界与输出口径。",
         "scope": "全量监测名单 · 50 家模拟企业", "tone": "cyan", "mark": "管",
         "focus_points": ["全量成熟度分布", "失效与版本变化复核", "统一边界、话术与口径"],
-        "demo_username": "admin", "demo_password": "",
+        "demo_username": "wangmin", "demo_password": DEMO_PASSWORD,
     },
 }
 
@@ -87,9 +93,19 @@ PERSONA_ALIASES = {
 }
 
 DEMO_ACCOUNTS: tuple[dict[str, str], ...] = (
-    {"id": "u-chenjing", "username": "chenjing", "display_name": "陈静", "email": "chenjing@phantom.local", "role_id": "business-analyst", "persona": "customer_manager"},
-    {"id": "u-zhouyan", "username": "zhouyan", "display_name": "周岩", "email": "zhouyan@phantom.local", "role_id": "business-analyst", "persona": "risk_reviewer"},
+    {"id": "u-chenjing", "username": "chenjing", "display_name": "陈静", "email": "chenjing@phantom.local", "role_id": "customer-manager", "persona": "customer_manager"},
+    {"id": "u-zhouyan", "username": "zhouyan", "display_name": "周岩", "email": "zhouyan@phantom.local", "role_id": "risk-reviewer", "persona": "risk_reviewer"},
+    {"id": "u-wangmin", "username": "wangmin", "display_name": "王敏", "email": "wangmin@phantom.local", "role_id": "business-management", "persona": "management"},
 )
+
+# 业务角色与风险视图一一对应；super-admin 仅用于平台运维，默认复用管理视角。
+ROLE_PERSONAS: dict[str, str] = {
+    "customer-manager": "customer_manager",
+    "risk-reviewer": "risk_reviewer",
+    "business-management": "management",
+    "super-admin": "management",
+}
+LEGACY_DEMO_ROLE = "business-analyst"
 
 _LOCK = threading.RLock()
 _SCHEMA_READY_FOR: set[str] = set()
@@ -104,6 +120,13 @@ class RiskError(ValueError):
 RISK_SCHEMA = """
 CREATE TABLE IF NOT EXISTS risk_user_personas (
     user_id TEXT PRIMARY KEY, persona TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS risk_enterprise_assignments (
+    enterprise_id TEXT PRIMARY KEY,
+    account_manager_id TEXT NOT NULL DEFAULT '',
+    reviewer_id TEXT NOT NULL DEFAULT '',
+    management_owner_id TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS risk_workflows (
     enterprise_id TEXT PRIMARY KEY, case_id TEXT NOT NULL DEFAULT '', enterprise_name TEXT NOT NULL DEFAULT '',
@@ -221,14 +244,24 @@ def persona_for_user(user: dict[str, Any] | None) -> str:
     user_id = str(user.get("id") or "")
     role_id = str(user.get("role_id") or "")
     username = str(user.get("username") or "").lower()
+    # 业务角色是权限、数据范围与视图的唯一权威来源。
+    if role_id in ROLE_PERSONAS:
+        return ROLE_PERSONAS[role_id]
     if user_id:
         ensure_schema()
         with db.db() as conn:
             row = conn.execute("SELECT persona FROM risk_user_personas WHERE user_id = ?", (user_id,)).fetchone()
         if row and row["persona"] in PERSONAS:
             return row["persona"]
-    if role_id == "super-admin" or username == "admin":
+    if username == "admin":
         return "management"
+    owned = set(user.get("permissions") or [])
+    if "risk.governance" in owned:
+        return "management"
+    if "risk.review" in owned:
+        return "risk_reviewer"
+    if "risk.feedback" in owned:
+        return "customer_manager"
     if role_id == "ontology-engineer":
         return "risk_reviewer"
     return "customer_manager"
@@ -237,23 +270,53 @@ def persona_for_user(user: dict[str, Any] | None) -> str:
 def public_persona(persona: str) -> dict[str, Any]:
     key = normalize_persona(persona)
     item = {k: v for k, v in PERSONAS[key].items() if not k.startswith("demo_")}
+    item["duties"] = list(PERSONAS[key].get("duties") or ())
     item["demo_username"] = PERSONAS[key]["demo_username"]
     item["demo_password"] = PERSONAS[key]["demo_password"]
     return item
 
 
+def _ensure_business_roles(conn: sqlite3.Connection) -> None:
+    """补齐内置业务角色；超级管理员始终拥有全部权限，其余已有角色不被覆盖。"""
+
+    from . import access
+
+    stamp = _iso()
+    for role in access.BUILTIN_ROLES:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO roles(
+                id, name, description, permissions_json, builtin, created_at, updated_at
+            ) VALUES (?,?,?,?,?,?,?)
+            """,
+            (
+                role["id"],
+                role["name"],
+                role["description"],
+                _dumps(list(role["permissions"])),
+                1 if role.get("builtin") else 0,
+                stamp,
+                stamp,
+            ),
+        )
+        if role["id"] == "super-admin":
+            conn.execute(
+                "UPDATE roles SET permissions_json = ?, updated_at = ? WHERE id = 'super-admin'",
+                (_dumps(list(role["permissions"])), stamp),
+            )
+
+
 def _ensure_demo_accounts(conn: sqlite3.Connection) -> None:
-    if _get_setting(conn, "risk.accounts.v1") == "1":
+    stamp = _iso()
+    _ensure_business_roles(conn)
+    if _get_setting(conn, "risk.accounts.v2") == "1":
         return
     from . import auth
 
-    stamp = _iso()
-    if conn.execute("SELECT 1 FROM roles WHERE id = 'business-analyst'").fetchone() is None:
-        return
     encoded = auth.hash_password(DEMO_PASSWORD)
     for account in DEMO_ACCOUNTS:
         exists = conn.execute(
-            "SELECT id FROM users WHERE username = ? COLLATE NOCASE OR id = ?",
+            "SELECT id, role_id, password_hash FROM users WHERE username = ? COLLATE NOCASE OR id = ?",
             (account["username"], account["id"]),
         ).fetchone()
         user_id = exists["id"] if exists else account["id"]
@@ -262,18 +325,38 @@ def _ensure_demo_accounts(conn: sqlite3.Connection) -> None:
                 "INSERT INTO users(id,username,display_name,email,role_id,status,password_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
                 (account["id"], account["username"], account["display_name"], account["email"], account["role_id"], "active", encoded, stamp, stamp),
             )
+        elif exists["role_id"] == LEGACY_DEMO_ROLE:
+            # v1 演示账号统一挂在 business-analyst 上；升级为对应业务角色。
+            conn.execute(
+                "UPDATE users SET role_id = ?, updated_at = ? WHERE id = ?",
+                (account["role_id"], stamp, user_id),
+            )
+            if not exists["password_hash"]:
+                conn.execute(
+                    "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+                    (encoded, stamp, user_id),
+                )
         conn.execute("INSERT OR IGNORE INTO risk_user_personas(user_id,persona,created_at) VALUES (?,?,?)", (user_id, account["persona"], stamp))
     admin = conn.execute("SELECT id FROM users WHERE username = 'admin' COLLATE NOCASE").fetchone()
     if admin is not None:
         conn.execute("INSERT OR IGNORE INTO risk_user_personas(user_id,persona,created_at) VALUES (?, 'management', ?)", (admin["id"], stamp))
-    _set_setting(conn, "risk.accounts.v1", "1", stamp)
+    _set_setting(conn, "risk.accounts.v2", "1", stamp)
 
 
 def demo_accounts() -> list[dict[str, str]]:
-    rows = [{"username": "admin", "password": "", "persona": "management", "label": PERSONAS["management"]["label"], "display_name": "平台管理员", "note": "默认管理员 · 空密码"}]
-    for key in ("customer_manager", "risk_reviewer"):
-        item = PERSONAS[key]
-        rows.append({"username": item["demo_username"], "password": item["demo_password"], "persona": key, "label": item["label"], "display_name": "陈静" if key == "customer_manager" else "周岩", "note": "演示账号 · 首次启动自动创建"})
+    rows: list[dict[str, str]] = []
+    for account in DEMO_ACCOUNTS:
+        item = PERSONAS[account["persona"]]
+        rows.append({
+            "username": account["username"],
+            "password": item["demo_password"],
+            "persona": account["persona"],
+            "role_id": account["role_id"],
+            "label": item["label"],
+            "display_name": account["display_name"],
+            "note": "业务角色演示账号 · 首次启动自动创建",
+        })
+    rows.append({"username": "admin", "password": "", "persona": "management", "role_id": "super-admin", "label": "平台管理员（超级管理员）", "display_name": "平台管理员", "note": "平台运维账号 · 空密码"})
     return rows
 
 
@@ -1150,16 +1233,42 @@ def _seed_demo_scenarios_locked() -> None:
         _set_setting(conn, "risk.demo_scenarios.v1", "1", stamp)
 
 
+def _seed_role_assignments() -> None:
+    """为 50 家模拟企业写入岗位分工样例：经办客户经理、复核审查人、名单归口管理人。
+
+    分工与各角色的数据范围一致，仅作为演示用的责任归属；已存在的分工不会被覆盖。
+    """
+
+    workflows = _workflows()
+    if not workflows:
+        return
+    stamp = _iso()
+    with db.db() as conn:
+        for wf in workflows:
+            account_manager = "u-chenjing" if in_scope("customer_manager", wf) else ""
+            reviewer = "u-zhouyan" if in_scope("risk_reviewer", wf) else ""
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO risk_enterprise_assignments(
+                    enterprise_id, account_manager_id, reviewer_id, management_owner_id, updated_at
+                ) VALUES (?,?,?,?,?)
+                """,
+                (wf["enterprise_id"], account_manager, reviewer, "u-wangmin", stamp),
+            )
+
+
 def _initialize_locked() -> None:
     global _INITIALIZED
     ensure_schema()
     with db.db() as conn:
         _ensure_demo_accounts(conn)
     if _get_setting_conn("risk.initialized.v1") == "1":
+        _seed_role_assignments()
         _INITIALIZED = True
         return
     _refresh_all_locked("init", record_run=False)
     _seed_demo_scenarios_locked()
+    _seed_role_assignments()
     with db.db() as conn:
         stamp = _iso()
         _set_setting(conn, "risk.initialized.v1", "1", stamp)
@@ -1257,6 +1366,89 @@ def visible_workflows(persona: str) -> list[dict[str, Any]]:
     return [wf for wf in _workflows() if in_scope(persona, wf)]
 
 
+def _assignment_rows() -> list[dict[str, Any]]:
+    ensure_initialized()
+    with db.db() as conn:
+        rows = conn.execute(
+            """
+            SELECT a.enterprise_id,
+                   a.account_manager_id, COALESCE(am.display_name, '') AS account_manager_name,
+                   a.reviewer_id, COALESCE(rv.display_name, '') AS reviewer_name,
+                   a.management_owner_id, COALESCE(mg.display_name, '') AS management_owner_name,
+                   a.updated_at
+            FROM risk_enterprise_assignments a
+            LEFT JOIN users am ON am.id = a.account_manager_id
+            LEFT JOIN users rv ON rv.id = a.reviewer_id
+            LEFT JOIN users mg ON mg.id = a.management_owner_id
+            ORDER BY CAST(SUBSTR(a.enterprise_id, 4) AS INTEGER)
+            """
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def assignment_directory() -> dict[str, dict[str, Any]]:
+    return {str(row["enterprise_id"]): row for row in _assignment_rows()}
+
+
+def assignment_for(enterprise_id: str) -> dict[str, Any]:
+    row = assignment_directory().get(str(enterprise_id))
+    if row:
+        return row
+    return {
+        "enterprise_id": enterprise_id,
+        "account_manager_id": "", "account_manager_name": "",
+        "reviewer_id": "", "reviewer_name": "",
+        "management_owner_id": "", "management_owner_name": "",
+        "updated_at": "",
+    }
+
+
+def capabilities_for(persona: str, user: dict[str, Any] | None = None) -> dict[str, bool]:
+    """当前账号对风险工作的可执行动作；有登录用户时以其真实权限矩阵为准。"""
+
+    persona = normalize_persona(persona)
+    if user is not None:
+        owned = set(user.get("permissions") or [])
+        return {
+            "view": "risk.view" in owned,
+            "feedback": "risk.feedback" in owned,
+            "review": "risk.review" in owned,
+            "refresh": "risk.refresh" in owned,
+            "governance": "risk.governance" in owned,
+        }
+    return {
+        "view": True,
+        "feedback": persona in {"customer_manager", "management"},
+        "review": persona in {"risk_reviewer", "management"},
+        "refresh": persona in {"risk_reviewer", "management"},
+        "governance": persona == "management",
+    }
+
+
+def _default_role_permissions(persona: str) -> list[str]:
+    from . import access
+
+    role_id = str(PERSONAS[normalize_persona(persona)].get("role_id") or "")
+    for role in access.BUILTIN_ROLES:
+        if role["id"] == role_id:
+            return list(role["permissions"])
+    return []
+
+
+def permission_details(persona: str, user: dict[str, Any] | None = None) -> list[dict[str, str]]:
+    """返回当前账号拥有的功能权限（按权限目录顺序），用于在驾驶舱明示权限边界。"""
+
+    from . import access
+
+    owned = list(user.get("permissions") or []) if user is not None else _default_role_permissions(persona)
+    owned_set = set(owned)
+    return [
+        {"key": key, "label": access.PERMISSION_LABELS.get(key, key)}
+        for key in access.ALL_PERMISSIONS
+        if key in owned_set
+    ]
+
+
 def _by_ids(items: Iterable[dict[str, Any]], ids: Iterable[str]) -> list[dict[str, Any]]:
     index = {str(item.get("enterprise_id")): item for item in items}
     return [index[eid] for eid in ids if eid in index]
@@ -1339,12 +1531,29 @@ HOME_CURATION: dict[str, dict[str, list[str]]] = {
 }
 
 
-def home_view(persona: str) -> dict[str, Any]:
+def home_view(persona: str, user: dict[str, Any] | None = None) -> dict[str, Any]:
     ensure_initialized()
     persona = normalize_persona(persona)
     visible = visible_workflows(persona)
     by_id = {wf["enterprise_id"]: wf for wf in visible}
     curation = HOME_CURATION[persona]
+    capabilities = capabilities_for(persona, user)
+    if user is not None:
+        actor = {
+            "id": user.get("id", ""),
+            "username": user.get("username", ""),
+            "display_name": user.get("display_name", ""),
+            "role_id": user.get("role_id", ""),
+            "role_name": user.get("role_name", ""),
+        }
+    else:
+        actor = {
+            "id": "",
+            "username": PERSONAS[persona]["demo_username"],
+            "display_name": {"customer_manager": "陈静", "risk_reviewer": "周岩", "management": "王敏"}.get(persona, ""),
+            "role_id": PERSONAS[persona].get("role_id", ""),
+            "role_name": PERSONAS[persona]["label"],
+        }
 
     predictions = [wf for wf in _by_ids(visible, curation["predict"]) if wf.get("prediction")]
     for wf in visible:
@@ -1435,6 +1644,7 @@ def home_view(persona: str) -> dict[str, Any]:
     persona_info["scope_note"] = PERSONAS[persona]["scope"]
     return {
         "persona": persona_info, "role": persona, "role_class": PERSONAS[persona]["tone"],
+        "capabilities": capabilities, "permissions": permission_details(persona, user), "actor": actor,
         "kpis": _role_kpis(persona, visible), "ladder": _ladder(persona, visible), "stages": [dict(item) for item in STAGES],
         "counts": {"visible": len(visible), "predictions": len(visible), "w01": len(w01_all), "w02": sum(len((wf.get("warnings") or {}).get("w02") or []) for wf in visible), "alerts_active": sum(1 for wf in visible if wf.get("alert_status") == "active"), "alerts_invalid": sum(1 for wf in visible if wf.get("alert_status") == "invalid"), "assessments_active": sum(1 for wf in visible if (wf.get("assessment") or {}).get("status") == "active"), "assessments_invalid": sum(1 for wf in visible if (wf.get("assessment") or {}).get("status") == "invalid"), "judgments_active": sum(1 for wf in visible if (wf.get("judgment") or {}).get("status") == "active"), "judgments_invalid": sum(1 for wf in visible if (wf.get("judgment") or {}).get("status") == "invalid"), "needs_review": sum(1 for wf in visible if wf.get("needs_review"))},
         "discovery": {"focus": focus_wf, "total_visible": len(visible)},
@@ -1445,6 +1655,9 @@ def home_view(persona: str) -> dict[str, Any]:
 
 def enterprise_list(persona: str, stage: str = "") -> dict[str, Any]:
     visible = visible_workflows(persona)
+    assignments = assignment_directory()
+    for wf in visible:
+        wf["assignment"] = assignments.get(str(wf.get("enterprise_id")), {})
     stage = str(stage or "").strip().lower()
     if stage == "warn":
         items = [wf for wf in visible if (wf.get("warnings") or {}).get("w01") or (wf.get("warnings") or {}).get("w02")]
@@ -1461,7 +1674,7 @@ def enterprise_list(persona: str, stage: str = "") -> dict[str, Any]:
     return {"persona": public_persona(persona), "role": normalize_persona(persona), "stage": stage, "items": items, "total": len(items), "all_total": len(visible)}
 
 
-def detail_view(persona: str, enterprise_id: str) -> dict[str, Any]:
+def detail_view(persona: str, enterprise_id: str, user: dict[str, Any] | None = None) -> dict[str, Any]:
     persona = normalize_persona(persona)
     wf = get_workflow(enterprise_id)
     if wf is None:
@@ -1469,7 +1682,163 @@ def detail_view(persona: str, enterprise_id: str) -> dict[str, Any]:
     if not in_scope(persona, wf):
         raise PermissionError("当前角色视角不包含该企业，请联系管理员或切换到对应业务账号。")
     tasks = (wf.get("warnings") or {}).get("w02") or []
-    return {"persona": public_persona(persona), "role": persona, "role_class": PERSONAS[persona]["tone"], "workflow": wf, "versions": get_versions(enterprise_id), "meta": _status_meta(), "w02_group": _w02_group(wf, limit=100) if tasks else None, "can_feedback": persona in {"customer_manager", "management"}, "can_ack": persona in {"risk_reviewer", "management"} and bool(wf.get("needs_review"))}
+    capabilities = capabilities_for(persona, user)
+    return {
+        "persona": public_persona(persona), "role": persona, "role_class": PERSONAS[persona]["tone"],
+        "workflow": wf, "versions": get_versions(enterprise_id), "meta": _status_meta(),
+        "assignment": assignment_for(enterprise_id), "capabilities": capabilities,
+        "permissions": permission_details(persona, user),
+        "w02_group": _w02_group(wf, limit=100) if tasks else None,
+        "can_feedback": capabilities["feedback"],
+        "can_refresh": capabilities["refresh"],
+        "can_ack": capabilities["review"] and bool(wf.get("needs_review")),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 科技金融中心业务管理人员 · 名单与口径治理
+# ---------------------------------------------------------------------------
+
+RISK_BOUNDARIES: tuple[dict[str, Any], ...] = (
+    {
+        "key": "premises", "title": "前置假设边界", "subtitle": "四条前提逐条校验；任一不成立，告警失效、不可采信", "tone": "violet",
+        "items": (
+            ("产品技术前提", "被监测产品技术成熟、具备市场化销售能力；风险诱因仅限关键人员流失带来的技术连续性风险，不含产品缺陷、滞销或市场淘汰。"),
+            ("强绑定前提", "核心产品、核心技术、关键技术持有人三者强绑定；关注量产所需隐性 know-how 是否留存于个人，专利权本身不随人员离职直接丧失。"),
+            ("对象适用前提", "仅适用于高度依赖少数技术骨干的科创企业；技术已组织化沉淀、团队分工明确的成熟企业不适用。"),
+            ("传导链路前提", "认可「人员异动 → 技术持有人缺位 → 技术可持续性下降 → 产品产能与迭代受阻 → 营收稳定性弱化 → 还款能力潜在波动」；有可落地备用方案时链路断开。"),
+        ),
+    },
+    {
+        "key": "triggers", "title": "风险触发边界", "subtitle": "四项同时满足，才具备高风险判定基础", "tone": "amber",
+        "items": (
+            ("对象边界", "异动人员为核心产品对应的关键技术持有人（专利发明人或掌握关键工艺、调试经验的骨干），非普通岗位。"),
+            ("产品边界", "对应产品属于企业核心营收产品，不是预研、试验类次要产品。"),
+            ("事件边界", "存在可溯源的离职、外部求职、跳槽等异动信号，来源为企业报送、银行尽调资料或合规公开线索。"),
+            ("缺口边界", "暂未核实到企业具备可落地的备用技术或备用关键人员。中风险只作待人工核实线索，不作确定性结论。"),
+        ),
+    },
+    {
+        "key": "exclusions", "title": "风险排除边界", "subtitle": "命中任一排除情形，不触发本类风险", "tone": "slate",
+        "items": (
+            ("非核心对象", "异动人员不负责核心产品对应的核心技术。"),
+            ("备用方案到位", "企业已有落地可用的备用人员或替代技术，技术能力已沉淀在组织内。"),
+            ("非核心产品", "对应产品属于预研、试验产品，停产不会对企业整体营收形成重大冲击。"),
+            ("其他风险因素", "产品滞销、政策变化、原材料波动、债务危机等其他因素，不属于本场景监测范围。"),
+            ("内部调岗", "仅发生内部调岗，未发生离开企业的异动。"),
+            ("无佐证传闻", "单一、无来源佐证的传闻或社交碎片，不作为判定依据，仅标注待人工核实。"),
+        ),
+    },
+    {
+        "key": "outputs", "title": "输出与使用边界", "subtitle": "情报辅助研判，不替代信贷审批与人工风控", "tone": "teal",
+        "items": (
+            ("辅助定位", "输出为情报线索与风险提示，不是信贷审批结论，必须由业务人员人工复核。"),
+            ("原型约束", "原型阶段仅用于内部闭环验证，全部为模拟数据，严禁接入真实客户或用于真实授信决策。"),
+            ("信息源边界", "仅限企业报送、银行尽调、政府公开权威数据与合规公开线索，不做非法个人隐私挖掘。"),
+            ("本体依赖", "研判结果依赖本体实体、关系与事实；本体缺失或关系错误时结果不可靠，应转人工核验。"),
+        ),
+    },
+)
+
+STANDARD_WORDINGS: tuple[dict[str, str], ...] = (
+    {"scene": "高风险结论", "text": "综合多源高可信事实交叉印证，判定为高风险：关键技术持有人异动且企业暂无可落地备用方案，核心产品技术连续性存在实质风险。"},
+    {"scene": "中风险结论", "text": "现有信号来源单一或可信度有限，且尚无法核实企业是否具备备用方案，仅作待人工核实线索提示，不作确定性风险结论。"},
+    {"scene": "有备用方案", "text": "识别到人员异动，但企业已备案到位可落地的备用人员或替代技术方案，技术能力已沉淀于组织，本场景风险不成立。"},
+    {"scene": "非核心人员或产品", "text": "异动人员不属于核心产品对应的关键技术持有人，或对应产品非核心营收产品，不满足本场景对象或产品边界，不触发本类风险。"},
+    {"scene": "弱信号标注", "text": "低可信线索，待人工核实，单独不作为判定依据。"},
+    {"scene": "前提不成立", "text": "经校验，前提【N】不成立；依据前置假设边界，本场景风险告警结论失效，不可采信。"},
+    {"scene": "免责提示", "text": "本结果为情报辅助研判，不替代人工风控审批；原型为模拟数据，严禁用于真实授信决策。"},
+)
+
+
+def governance_view() -> dict[str, Any]:
+    """科技金融中心业务管理人员的名单、赛道、边界、话术与规则口径全景。"""
+
+    ensure_initialized()
+    workflows = _workflows()
+    assignments = assignment_directory()
+    tracks: dict[str, dict[str, Any]] = {}
+    loan_columns = {"贷前": "pre", "贷中": "during", "贷后": "post"}
+    stage_totals = {"pre": 0, "during": 0, "post": 0}
+    target_rows: list[dict[str, Any]] = []
+    high_active = medium_active = invalid = 0
+    for wf in workflows:
+        eid = str(wf.get("enterprise_id") or "")
+        alert = wf.get("alert") or {}
+        status = str(wf.get("alert_status") or "none")
+        level = str(alert.get("risk_level") or "") if status == "active" else ""
+        if status == "active" and level == "高":
+            high_active += 1
+        elif status == "active" and level == "中":
+            medium_active += 1
+        elif status == "invalid":
+            invalid += 1
+        track_name = str(wf.get("industry_track") or "未分类")
+        track = tracks.setdefault(track_name, {
+            "name": track_name, "total": 0, "high": 0, "medium": 0, "invalid": 0, "none": 0,
+            "pre": 0, "during": 0, "post": 0, "needs_review": 0,
+        })
+        track["total"] += 1
+        stage_key = loan_columns.get(str(wf.get("loan_stage") or ""), "")
+        if stage_key:
+            track[stage_key] += 1
+            stage_totals[stage_key] += 1
+        if status == "active" and level == "高":
+            track["high"] += 1
+        elif status == "active" and level == "中":
+            track["medium"] += 1
+        elif status == "invalid":
+            track["invalid"] += 1
+        else:
+            track["none"] += 1
+        if wf.get("needs_review"):
+            track["needs_review"] += 1
+        assignment = assignments.get(eid, {})
+        target_rows.append({
+            "enterprise_id": eid, "enterprise_name": wf.get("enterprise_name", ""),
+            "industry_track": track_name, "loan_stage": wf.get("loan_stage", ""),
+            "current_grade": wf.get("current_grade", ""), "baseline_grade": wf.get("baseline_grade", ""),
+            "alert_status": status, "alert_version": int(wf.get("alert_version") or 0),
+            "alert_id": wf.get("alert_id", ""), "risk_level": level,
+            "needs_review": bool(wf.get("needs_review")),
+            "account_manager_name": assignment.get("account_manager_name", ""),
+            "reviewer_name": assignment.get("reviewer_name", ""),
+            "management_owner_name": assignment.get("management_owner_name", ""),
+        })
+    rules = db.list_rules(ontology_id="bank-scitech-finance")
+    tracks_sorted = sorted(tracks.values(), key=lambda item: (-item["total"], item["name"]))
+    return {
+        "persona": public_persona("management"),
+        "counts": {
+            "total": len(workflows), "tracks": len(tracks_sorted),
+            "active_alerts": high_active + medium_active, "high_active": high_active,
+            "medium_active": medium_active, "invalid": invalid,
+            "needs_review": sum(1 for wf in workflows if wf.get("needs_review")),
+            "rules_total": len(rules), "rules_enabled": sum(1 for rule in rules if rule.get("enabled")),
+            "pre": stage_totals["pre"], "during": stage_totals["during"], "post": stage_totals["post"],
+            "account_manager_clients": sum(1 for row in target_rows if row["account_manager_name"]),
+            "reviewer_scope": sum(1 for row in target_rows if row["reviewer_name"]),
+        },
+        "tracks": tracks_sorted,
+        "targets": target_rows,
+        "boundaries": [dict(item) for item in RISK_BOUNDARIES],
+        "wordings": [dict(item) for item in STANDARD_WORDINGS],
+        "rules": [
+            {
+                "code": rule.get("code", ""), "name": rule.get("name", ""),
+                "category": rule.get("category", ""), "severity": rule.get("severity", ""),
+                "enabled": bool(rule.get("enabled")), "description": rule.get("description", ""),
+            }
+            for rule in rules
+        ],
+        "roles": [
+            {
+                "id": role_id, "label": PERSONAS[role_id]["label"], "duties": list(PERSONAS[role_id]["duties"]),
+                "scope": PERSONAS[role_id]["scope"], "account": PERSONAS[role_id]["demo_username"],
+            }
+            for role_id in ("customer_manager", "risk_reviewer", "management")
+        ],
+    }
 
 
 # ---------------------------------------------------------------------------
